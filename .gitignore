@@ -1,0 +1,12 @@
+.superpowers/
+bin/
+obj/
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.user
+.vs/
+.vscode/
+TestResults/
