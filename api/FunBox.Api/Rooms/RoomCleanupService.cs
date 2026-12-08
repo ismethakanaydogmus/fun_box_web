@@ -6,11 +6,6 @@ public interface IRoomEvents
     Task OnSweptAsync(SweepResult result);
 }
 
-public class NullRoomEvents : IRoomEvents
-{
-    public Task OnSweptAsync(SweepResult result) => Task.CompletedTask;
-}
-
 public class RoomCleanupService(RoomManager rooms, IRoomEvents events, TimeProvider time, ILogger<RoomCleanupService> log) : BackgroundService
 {
     public static readonly TimeSpan Interval = TimeSpan.FromSeconds(15);

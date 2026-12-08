@@ -3,9 +3,11 @@ using FunBox.Api.Auth;
 using FunBox.Api.Data;
 using FunBox.Api.Friends;
 using FunBox.Api.Profile;
+using FunBox.Api.Realtime;
 using FunBox.Api.Rooms;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 
@@ -17,10 +19,15 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddHttpClient<IAvatarStorage, SupabaseAvatarStorage>();
 builder.Services.AddScoped<FriendService>();
-builder.Services.AddSingleton<IFriendNotifier, NullFriendNotifier>();
-builder.Services.AddSingleton<IPresenceReader, OfflinePresenceReader>();
+builder.Services.AddSingleton<IFriendNotifier, SignalRFriendNotifier>();
 builder.Services.AddSingleton<RoomManager>();
-builder.Services.AddSingleton<IRoomEvents, NullRoomEvents>();
+builder.Services.AddSingleton<PresenceTracker>();
+builder.Services.AddSingleton<IPresenceReader>(sp => sp.GetRequiredService<PresenceTracker>());
+builder.Services.AddSingleton<RoomBroadcaster>();
+builder.Services.AddSingleton<InviteStore>();
+builder.Services.AddSingleton<IRoomEvents, SignalRRoomEvents>();
+builder.Services.AddSingleton<IUserIdProvider, SubClaimUserIdProvider>();
+builder.Services.AddSignalR();
 builder.Services.AddHostedService<RoomCleanupService>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
@@ -95,6 +102,7 @@ app.MapAuth();
 app.MapProfile();
 app.MapFriends();
 app.MapRooms();
+app.MapHub<GameHub>("/hubs/game");
 
 app.Run();
 

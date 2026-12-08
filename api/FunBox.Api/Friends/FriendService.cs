@@ -14,21 +14,10 @@ public interface IFriendNotifier
     Task FriendsChanged(Guid userId);
 }
 
-public class NullFriendNotifier : IFriendNotifier
-{
-    public Task RequestReceived(Guid toUserId, FriendRequestDto dto) => Task.CompletedTask;
-    public Task FriendsChanged(Guid userId) => Task.CompletedTask;
-}
-
 /// <summary>"offline" | "online" | "inRoom".</summary>
 public interface IPresenceReader
 {
     string StatusOf(Guid userId);
-}
-
-public class OfflinePresenceReader : IPresenceReader
-{
-    public string StatusOf(Guid userId) => "offline";
 }
 
 public class FriendService(AppDbContext db, IFriendNotifier notifier, TimeProvider time)
