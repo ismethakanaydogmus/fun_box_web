@@ -64,7 +64,7 @@ export default function Home() {
 
       <form onSubmit={join} className="piece flex flex-col gap-3 p-5">
         <label htmlFor="room-code" className="font-display text-xl font-bold">
-          Koda katıl
+          Odaya katıl
         </label>
         <div className="flex gap-3">
           <input

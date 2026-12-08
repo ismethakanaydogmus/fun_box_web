@@ -46,6 +46,6 @@ describe('Friends', () => {
     await userEvent.type(await screen.findByLabelText('Arkadaş ekle'), 'veli')
     await userEvent.click(screen.getByRole('button', { name: 'İstek gönder' }))
 
-    expect(await screen.findByText('Ad#ID biçiminde yaz, ör. ali#4821')).toBeInTheDocument()
+    expect(await screen.findByText('Ad#ID biçiminde yaz, ör. hakan#4821')).toBeInTheDocument()
   })
 })

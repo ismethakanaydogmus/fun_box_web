@@ -33,7 +33,7 @@ export default function Friends() {
     e.preventDefault()
     setFormResult(null)
     const target = parseNameTag(input)
-    if (!target) return setFormError('Ad#ID biçiminde yaz, ör. ali#4821')
+    if (!target) return setFormError('Ad#ID biçiminde yaz, ör. hakan#4821')
     setFormError(null)
     try {
       setFormResult(await sendFriendRequest(target))
