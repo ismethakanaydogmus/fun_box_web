@@ -88,10 +88,10 @@ Telefon (React, Vercel) ──HTTPS REST──► ASP.NET Core API (Render, Dock
 ## 8. Odalar
 
 - **Oluşturma:** "Oda oluştur" → 10000000–99999999 arası, **o an aktif hiçbir odayla çakışmayan** rastgele 8 haneli kod. Oluşturan **oda sahibi** olur.
-- **Katılma:** kod girerek ya da davetten "Katıl" ile. Oyun sürerken katılan kişi **o oyuna katılamaz**: "Oyun devam ediyor" bekleme ekranında skor/çekilen sayılar gibi genel bilgiyi görür, **Tabu kartını (gerçek ya da maskeli) hiç görmez**, Tabu'da `SeenCards`'a yazılmaz. Oyun bitip lobiye dönülünce takıma seçilir/kart alır. Oyun sırasında takım listeleri değişmez. *(benim kararım)*
+- **Katılma:** kod girerek ya da davetten "Katıl" ile. Oyun sürerken katılan kişi **o oyuna katılamaz**: "Oyun devam ediyor" bekleme ekranında skor/çekilen sayılar gibi genel bilgiyi görür, **Tabu kartını (gerçek ya da maskeli) hiç görmez**, Tabu'da `SeenCards`'a yazılmaz. Oyun bitip lobiye dönülünce bir sonraki oyunun kurulumuna katılır. (Tombala'da kart seçimi sürerken gelen kişi kart alıp oynayabilir.) Oyun sırasında takım listeleri değişmez. *(benim kararım)*
 - **Tek oturum:** bir hesap aynı anda yalnızca bir odada ve bir bağlantıda olur. Yeni cihaz/sekmeden bağlanılırsa eski bağlantı "Başka bir cihazdan bağlandın" mesajıyla kapatılır, oyuncu yerini yeni bağlantıyla sürdürür. Başka bir odaya girmek önceki odadan çıkarır. *(benim kararım)*
 - **Kapasite:** oda başına en fazla 20 kişi. *(benim kararım)*
-- **Oyun seçimi ve geçiş:** oda bir gruptur. Oda sahibi lobide oyunu seçer (Tabu/Tombala), ayarları yapar, başlatır. Oyun bitince herkes lobiye döner; oda sahibi aynı ya da başka oyunu başlatabilir. Tabu takımları lobiye dönüşte korunur.
+- **Oyun seçimi ve geçiş:** oda bir gruptur. Oda sahibi lobide oyunu seçer (Tabu/Tombala) ve başlatır. **Lobi oyunlardan bağımsızdır:** oyuna özel her şey (Tombala kart seçimi, Tabu takımları ve ayarları) oyun başlatıldıktan sonra oyunun kendi ilk aşamasında yapılır; oyunlar birbirini ve ileride eklenecek oyunları engellemez. *(kullanıcının kararı)* Oyun bitince herkes lobiye döner; oda sahibi aynı ya da başka oyunu başlatabilir. Tabu takımları lobiye dönüşte korunur.
 - **Bağlantı kopması:** oyuncunun yeri 2 dk tutulur; geri gelirse kaldığı yerden devam eder (kartları, takımı vs.).
 - **Sahiplik devri:** oda sahibi çıkarsa (ya da 2 dk dönmezse) sahiplik odaya en erken katılmış kişiye geçer.
 - **Kapanma:** odada bağlı kimse kalmazsa 5 dk sonra oda bellekten silinir.
@@ -106,7 +106,7 @@ Telefon (React, Vercel) ──HTTPS REST──► ASP.NET Core API (Render, Dock
 
 ## 10. Tabu
 
-### Kurulum (lobi)
+### Kurulum (oyun başlayınca ilk aşama)
 - En az **4 kişi**, en az **2 takım**, her takımda en az 2 kişi. En fazla 4 takım. *(üst sınır benim kararım)*
 - Oda sahibi takım **adlarını** ve **renklerini** (tema paletinden ~8 renk) belirler.
 - Takım oluşturma (kullanıcının seçimi): her oyuncu kendi hesabından istediği takıma geçebilir; oda sahibi **"Rastgele oluştur"** butonuyla herkesi takımlara dengeli ve rastgele dağıtabilir. Ek olarak oda sahibi tek tek oyuncu taşıyabilir. *(taşıma benim kararım)*
@@ -142,7 +142,7 @@ Telefon (React, Vercel) ──HTTPS REST──► ASP.NET Core API (Render, Dock
 ### Kart
 - Gerçek Türk tombala kartı düzeni: **3 sıra × 9 sütun**, her sırada **5 sayı**, toplam 15 sayı (1–90). Sütunlar onluk aralıklara göre (1–9, 10–19, …, 80–90), sütun içinde sayılar yukarıdan aşağı artan.
 - Kartlar sunucuda kriptografik rastgeleyle üretilir; aynı oyunda iki özdeş kart olmaz.
-- Oyuncular lobide **kişi başı en fazla 6 kart** alır (al/çıkar/yenile). Oda sahibi de kart alıp oynayabilir. Oyun başladıktan sonra kart değişmez.
+- Oyun başlatılınca önce **kart seçimi** aşaması gelir: oyuncular **kişi başı en fazla 6 kart** alır (al/çıkar/yenile). Oda sahibi de kart alıp oynayabilir. Oda sahibi "Çekilişi başlat" deyince kartlar kilitlenir; kart almamış olan o eli izler. *(kullanıcının kararı: kart lobide değil oyunda alınır)*
 - Arayüz gerçek bir tombala kartına benzer (Oyun Masası teması).
 
 ### Çekiliş
@@ -176,7 +176,7 @@ Telefon (React, Vercel) ──HTTPS REST──► ASP.NET Core API (Render, Dock
 
 ## 13. Ekranlar (özet)
 
-Giriş · Kayıt · Ana sayfa (Oda oluştur / Koda katıl / arkadaşlar) · Profil ve ayarlar (foto, avatar seçici, çıkış) · Arkadaşlar (liste, istekler, ad#ID ile ekle) · Oda lobisi (oyuncular, oyun seçimi, ayarlar, davet, Tabu takımları, Tombala kart alma) · Tabu oyun ekranı (anlatıcı / rakip / takım arkadaşı görünümleri, anlatım özeti, bitiş) · Tombala oyun ekranı (kartlar, son sayı, çekilenler, aşama butonları, oda sahibi çek butonu, kazanan ekranı) · Davet bildirimi.
+Giriş · Kayıt · Ana sayfa (Oda oluştur / Koda katıl / arkadaşlar) · Profil ve ayarlar (foto, avatar seçici, çıkış) · Arkadaşlar (liste, istekler, ad#ID ile ekle) · Oda lobisi (oyuncular, oyun seçimi, davet) · Tabu oyun ekranı (takım kurulumu, anlatıcı / rakip / takım arkadaşı görünümleri, anlatım özeti, bitiş) · Tombala oyun ekranı (kart seçimi, kartlar, son sayı, çekilenler, aşama butonları, oda sahibi çek butonu, kazanan ekranı) · Davet bildirimi.
 
 ## 14. Yapıcıya bırakılanlar
 
