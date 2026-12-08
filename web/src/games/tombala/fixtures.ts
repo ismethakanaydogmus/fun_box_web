@@ -1,5 +1,5 @@
 import { user } from '../../test/fakes'
-import type { TicketDto, TombalaView } from './types'
+import type { TicketDto, TombalaDrawState, TombalaView } from './types'
 
 export const ticket: TicketDto = {
   rows: [
@@ -14,4 +14,26 @@ export const host = user('veli', 1234)
 
 export function setupView(over: Partial<TombalaView> = {}): TombalaView {
   return { stage: 'setup', isHost: false, myCards: [ticket], counts: [{ user: me, cards: 1 }], maxCards: 6, drawing: null, ...over }
+}
+
+export function drawingView(over: Partial<TombalaDrawState> = {}, view: Partial<TombalaView> = {}): TombalaView {
+  return {
+    stage: 'drawing',
+    isHost: false,
+    myCards: [],
+    counts: [{ user: me, cards: 1 }],
+    maxCards: 6,
+    drawing: {
+      drawn: [3, 21, 50],
+      participant: true,
+      myCards: [{ ...ticket, marked: [21] }],
+      claimable: [],
+      winners: [],
+      drawCooldownMs: 0,
+      drawBlockedMs: 0,
+      tombalaWon: false,
+      ...over,
+    },
+    ...view,
+  }
 }

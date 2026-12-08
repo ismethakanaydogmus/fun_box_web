@@ -33,3 +33,9 @@ export interface TombalaView {
 }
 
 export const STAGE_NAMES: Record<Stage, string> = { 1: '1. Çinko', 2: '2. Çinko', 3: 'Tombala' }
+
+/** Text of the claim button: one press claims every stage the player has earned. */
+export function claimLabel(stages: Stage[]) {
+  if (stages.includes(3)) return 'Tombala!'
+  return stages.length > 1 ? '1. ve 2. Çinko!' : `${STAGE_NAMES[stages[0]]}!`
+}
