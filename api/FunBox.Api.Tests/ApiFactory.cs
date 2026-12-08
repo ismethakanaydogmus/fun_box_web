@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using FunBox.Api.Common;
+using FunBox.Api.Games;
 using FunBox.Api.Profile;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -58,6 +59,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
             s.AddSingleton<TimeProvider>(Time);
             s.RemoveAll<IAvatarStorage>();
             s.AddSingleton<IAvatarStorage>(Avatars);
+            s.AddSingleton<IGameModule, FakeGameModule>();
         });
     }
 }

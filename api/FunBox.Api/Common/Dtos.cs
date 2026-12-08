@@ -7,3 +7,6 @@ public record ErrorResponse(string Error);
 public record FriendDto(UserDto User, string Status);          // Status: "offline" | "online" | "inRoom"
 public record FriendRequestDto(Guid Id, UserDto From, UserDto To, DateTimeOffset CreatedAt);
 public record FriendsResponse(List<FriendDto> Friends, List<FriendRequestDto> Incoming, List<FriendRequestDto> Outgoing);
+public record PlayerView(UserDto User, bool Connected, bool IsHost);
+public record RoomView(string Code, List<PlayerView> Players, string? SelectedGame, string Phase, object? Game); // Phase: "lobby" | "playing"
+public record InviteDto(Guid Id, UserDto From, string RoomCode, DateTimeOffset ExpiresAt);

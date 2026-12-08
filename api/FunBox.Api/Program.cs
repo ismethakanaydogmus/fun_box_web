@@ -3,6 +3,7 @@ using FunBox.Api.Auth;
 using FunBox.Api.Data;
 using FunBox.Api.Friends;
 using FunBox.Api.Profile;
+using FunBox.Api.Rooms;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +19,9 @@ builder.Services.AddHttpClient<IAvatarStorage, SupabaseAvatarStorage>();
 builder.Services.AddScoped<FriendService>();
 builder.Services.AddSingleton<IFriendNotifier, NullFriendNotifier>();
 builder.Services.AddSingleton<IPresenceReader, OfflinePresenceReader>();
+builder.Services.AddSingleton<RoomManager>();
+builder.Services.AddSingleton<IRoomEvents, NullRoomEvents>();
+builder.Services.AddHostedService<RoomCleanupService>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
@@ -90,6 +94,7 @@ app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
 app.MapAuth();
 app.MapProfile();
 app.MapFriends();
+app.MapRooms();
 
 app.Run();
 

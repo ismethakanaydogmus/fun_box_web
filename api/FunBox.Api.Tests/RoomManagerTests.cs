@@ -1,0 +1,237 @@
+using System.Text.Json;
+using FunBox.Api.Common;
+using FunBox.Api.Rooms;
+using Microsoft.Extensions.Time.Testing;
+
+namespace FunBox.Api.Tests;
+
+public class RoomManagerTests
+{
+    private readonly FakeTimeProvider _time = new(DateTimeOffset.Parse("2026-12-08T12:00:00Z"));
+    private readonly RoomManager _rooms;
+
+    public RoomManagerTests() => _rooms = new RoomManager(_time, [new FakeGameModule()]);
+
+    private static UserDto U(string name) => new(Guid.NewGuid(), name, 1234, new AvatarDto("none", null));
+    private static readonly JsonElement NoSettings = JsonDocument.Parse("{}").RootElement;
+
+    private Room RoomWith(params UserDto[] users)
+    {
+        var room = _rooms.Create(users[0]);
+        foreach (var u in users) Assert.Equal(JoinResult.Ok, _rooms.Join(room.Code, u));
+        return room;
+    }
+
+    [Fact]
+    public void Create_CodeIsEightDigits_AndUniqueAcross1000Rooms()
+    {
+        var codes = Enumerable.Range(0, 1000).Select(_ => _rooms.Create(U("h")).Code).ToList();
+
+        Assert.All(codes, c => Assert.Matches("^[1-9][0-9]{7}$", c));
+        Assert.Equal(1000, codes.Distinct().Count());
+    }
+
+    [Fact]
+    public void Join_UnknownCode_NotFound() => Assert.Equal(JoinResult.NotFound, _rooms.Join("12345678", U("a")));
+
+    [Fact]
+    public void Join_21stPlayer_Full()
+    {
+        var room = _rooms.Create(U("h0")); // host holds seat 1
+        for (var i = 1; i < RoomManager.Capacity; i++) Assert.Equal(JoinResult.Ok, _rooms.Join(room.Code, U($"p{i}")));
+        Assert.Equal(RoomManager.Capacity, room.Players.Count);
+
+        Assert.Equal(JoinResult.Full, _rooms.Join(room.Code, U("late")));
+    }
+
+    [Fact]
+    public void Join_AlreadyInside_KeepsSingleSeat()
+    {
+        var h = U("h");
+        var room = RoomWith(h);
+
+        Assert.Equal(JoinResult.Ok, _rooms.Join(room.Code, h));
+        Assert.Single(room.Players);
+    }
+
+    [Fact]
+    public void HostLeaves_OwnershipGoesToEarliestJoinedConnected()
+    {
+        var (h, a, b) = (U("h"), U("a"), U("b"));
+        var room = RoomWith(h, a);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        _rooms.Join(room.Code, b);
+
+        _rooms.Leave(room.Code, h.Id);
+
+        Assert.Equal(a.Id, room.HostId);
+        Assert.DoesNotContain(room.Players, p => p.User.Id == h.Id);
+    }
+
+    [Fact]
+    public void HostLeaves_SkipsDisconnectedForConnected()
+    {
+        var (h, a, b) = (U("h"), U("a"), U("b"));
+        var room = RoomWith(h, a);
+        _time.Advance(TimeSpan.FromSeconds(1));
+        _rooms.Join(room.Code, b);
+        _rooms.SetConnected(room.Code, a.Id, false);
+
+        _rooms.Leave(room.Code, h.Id);
+
+        Assert.Equal(b.Id, room.HostId);
+    }
+
+    [Fact]
+    public void Reconnect_WithinHold_KeepsSeatAndHost()
+    {
+        var (h, a) = (U("h"), U("a"));
+        var room = RoomWith(h, a);
+        _rooms.SetConnected(room.Code, h.Id, false);
+
+        _time.Advance(TimeSpan.FromSeconds(119));
+        _rooms.Sweep();
+        _rooms.SetConnected(room.Code, h.Id, true);
+        _time.Advance(TimeSpan.FromMinutes(5));
+        _rooms.Sweep();
+
+        Assert.Equal(h.Id, room.HostId);
+        Assert.True(room.Players.Single(p => p.User.Id == h.Id).Connected);
+    }
+
+    [Fact]
+    public void Disconnected_After2Min_RemovedAndHostTransferred()
+    {
+        var (h, a) = (U("h"), U("a"));
+        var room = RoomWith(h, a);
+        _rooms.SetConnected(room.Code, h.Id, false);
+
+        _time.Advance(TimeSpan.FromMinutes(2));
+        var result = _rooms.Sweep();
+
+        Assert.Equal(a.Id, room.HostId);
+        Assert.Single(room.Players);
+        Assert.Null(_rooms.RoomOf(h.Id));
+        Assert.Contains(room, result.Changed);
+    }
+
+    [Fact]
+    public void EmptyRoom_ClosedAfter5Min_NotBefore()
+    {
+        var h = U("h");
+        var room = RoomWith(h);
+        _rooms.SetConnected(room.Code, h.Id, false);
+
+        _time.Advance(TimeSpan.FromSeconds(299));
+        _rooms.Sweep();
+        Assert.NotNull(_rooms.Get(room.Code));
+
+        _time.Advance(TimeSpan.FromSeconds(1));
+        var result = _rooms.Sweep();
+
+        Assert.Null(_rooms.Get(room.Code));
+        Assert.Contains(result.Closed, c => c.Code == room.Code);
+        Assert.Equal(JoinResult.NotFound, _rooms.Join(room.Code, U("x")));
+    }
+
+    [Fact]
+    public void CreatedRoom_NeverJoined_ClosedAfter5Min()
+    {
+        var room = _rooms.Create(U("h"));
+
+        _time.Advance(TimeSpan.FromMinutes(5));
+        _rooms.Sweep();
+
+        Assert.Null(_rooms.Get(room.Code));
+    }
+
+    [Fact]
+    public void SelectGame_NonHost_Rejected()
+    {
+        var (h, a) = (U("h"), U("a"));
+        var room = RoomWith(h, a);
+
+        Assert.False(_rooms.SelectGame(room.Code, a.Id, "fake"));
+        Assert.Null(room.SelectedGame);
+    }
+
+    [Fact]
+    public void SelectGame_UnknownKey_Rejected()
+    {
+        var h = U("h");
+        var room = RoomWith(h);
+        Assert.False(_rooms.SelectGame(room.Code, h.Id, "chess"));
+    }
+
+    [Fact]
+    public void StartGame_CreatesSession_PhasePlaying()
+    {
+        var h = U("h");
+        var room = RoomWith(h);
+        _rooms.SelectGame(room.Code, h.Id, "fake");
+
+        var error = _rooms.StartGame(room.Code, h.Id, NoSettings);
+
+        Assert.Null(error);
+        Assert.Equal("playing", room.Phase);
+        Assert.NotNull(room.Session);
+        Assert.False(_rooms.SelectGame(room.Code, h.Id, "fake")); // not while playing
+    }
+
+    [Fact]
+    public void StartGame_ModuleRejects_ReturnsMessage_StaysInLobby()
+    {
+        var h = U("h");
+        var room = RoomWith(h);
+        _rooms.SelectGame(room.Code, h.Id, "fake");
+
+        var error = _rooms.StartGame(room.Code, h.Id, JsonDocument.Parse("""{"fail":true}""").RootElement);
+
+        Assert.Equal("En az 4 oyuncu gerekli.", error);
+        Assert.Equal("lobby", room.Phase);
+    }
+
+    [Fact]
+    public void EndGame_ReturnsToLobby_KeepsSelectedGame()
+    {
+        var h = U("h");
+        var room = RoomWith(h);
+        _rooms.SelectGame(room.Code, h.Id, "fake");
+        _rooms.StartGame(room.Code, h.Id, NoSettings);
+
+        _rooms.EndGame(room.Code);
+
+        Assert.Equal("lobby", room.Phase);
+        Assert.Null(room.Session);
+        Assert.Equal("fake", room.SelectedGame);
+    }
+
+    [Fact]
+    public void JoinAnotherRoom_LeavesPrevious()
+    {
+        var (h1, h2, a) = (U("h1"), U("h2"), U("a"));
+        var r1 = RoomWith(h1, a);
+        var r2 = RoomWith(h2);
+
+        _rooms.Join(r2.Code, a);
+
+        Assert.Equal(r2.Code, _rooms.RoomOf(a.Id));
+        Assert.DoesNotContain(r1.Players, p => p.User.Id == a.Id);
+    }
+
+    [Fact]
+    public void ViewFor_IncludesHostFlagAndPerUserGameView()
+    {
+        var (h, a) = (U("h"), U("a"));
+        var room = RoomWith(h, a);
+        _rooms.SelectGame(room.Code, h.Id, "fake");
+        _rooms.StartGame(room.Code, h.Id, NoSettings);
+
+        var view = room.ViewFor(a.Id);
+
+        Assert.Equal(room.Code, view.Code);
+        Assert.True(view.Players.Single(p => p.User.Id == h.Id).IsHost);
+        Assert.False(view.Players.Single(p => p.User.Id == a.Id).IsHost);
+        Assert.Equal(a.Id, ((Dictionary<string, object>)view.Game!)["me"]);
+    }
+}
