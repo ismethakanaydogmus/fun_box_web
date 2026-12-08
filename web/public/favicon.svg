@@ -1,8 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <g transform="rotate(-6 20 24)">
-    <rect x="5" y="6" width="34" height="38" rx="6" fill="#2a2118"/>
-    <rect x="2" y="3" width="34" height="38" rx="6" fill="#b8432f" stroke="#2a2118" stroke-width="3"/>
-    <text x="19" y="32" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="900" font-size="28" fill="#fffaf0">F</text>
+  <g transform="rotate(-6 32 32)">
+    <rect x="10" y="9" width="48" height="52" rx="8" fill="#2a2118"/>
+    <rect x="5" y="4" width="48" height="52" rx="8" fill="#b8432f" stroke="#2a2118" stroke-width="3.5"/>
+    <text x="29" y="44" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-weight="900" font-size="38" fill="#fffaf0">F</text>
   </g>
-  <text x="43" y="63" text-anchor="middle" font-size="44">🎉</text>
 </svg>
