@@ -251,8 +251,8 @@ public class HubTests(ApiFactory api)
         await ca.Invoke<string>("JoinRoom", code);
 
         Assert.True(await ch.Invoke<bool>("SelectGame", "fake"));
-        Assert.Equal("ok", await ch.Invoke<string>("StartGame", JsonDocument.Parse("{}").RootElement));
-        await ca.Invoke("GameAction", "poke", JsonDocument.Parse("{}").RootElement);
+        Assert.Equal("ok", await ch.Invoke<string>("StartGame"));
+        Assert.Equal("ok", await ca.Invoke<string>("GameAction", "poke", Empty));
 
         foreach (var (c, u) in new[] { (ch, h), (ca, a) })
         {
@@ -276,6 +276,61 @@ public class HubTests(ApiFactory api)
         await ch.Invoke<bool>("SelectGame", "fake");
 
         Assert.Equal("Oyunu yalnızca oda sahibi başlatabilir.",
-            await ca.Invoke<string>("StartGame", JsonDocument.Parse("{}").RootElement));
+            await ca.Invoke<string>("StartGame"));
+    }
+
+    private static readonly JsonElement Empty = JsonDocument.Parse("{}").RootElement;
+
+    private async Task<(HubClient host, HubClient other, AuthResponse h, AuthResponse a)> PlayingFakeGame()
+    {
+        var (h, a) = (await NewUser(), await NewUser());
+        var code = await CreateRoom(h.Token);
+        var ch = await HubClient.ConnectAsync(api, h.Token);
+        var ca = await HubClient.ConnectAsync(api, a.Token);
+        await ch.Invoke<string>("JoinRoom", code);
+        await ca.Invoke<string>("JoinRoom", code);
+        Assert.True(await ch.Invoke<bool>("SelectGame", "fake"));
+        Assert.Equal("ok", await ch.Invoke<string>("StartGame"));
+        await HubClient.WaitFor(() => ca.Rooms.LastOrDefault(r => r.Phase == "playing"));
+        return (ch, ca, h, a);
+    }
+
+    [Fact]
+    public async Task GameAction_Error_ReturnsMessage_NoBroadcast()
+    {
+        var (ch, ca, _, _) = await PlayingFakeGame();
+        await using var _h = ch; await using var _a = ca;
+        var before = ca.Rooms.Count;
+
+        Assert.Equal("Olmaz.", await ca.Invoke<string>("GameAction", "bad", Empty));
+        await Task.Delay(300);
+
+        Assert.Equal(before, ca.Rooms.Count);
+    }
+
+    [Fact]
+    public async Task FinishedSession_PhaseFinished_HostEndsToLobby()
+    {
+        var (ch, ca, _, _) = await PlayingFakeGame();
+        await using var _h = ch; await using var _a = ca;
+
+        Assert.Equal("ok", await ca.Invoke<string>("GameAction", "finish", Empty));
+        await HubClient.WaitFor(() => ca.Rooms.LastOrDefault(r => r.Phase == "finished"));
+
+        Assert.Equal("Oyunu yalnızca oda sahibi bitirebilir.", await ca.Invoke<string>("EndGame"));
+        Assert.Equal("ok", await ch.Invoke<string>("EndGame"));
+        var lobby = await HubClient.WaitFor(() => ca.Rooms.LastOrDefault(r => r.Phase == "lobby" && r.Version > 0 && r.Game is null && ca.Rooms.Any(x => x.Phase == "finished")));
+        Assert.Equal("fake", lobby.SelectedGame);
+    }
+
+    [Fact]
+    public async Task HostCanEndRunningGame()
+    {
+        var (ch, ca, _, _) = await PlayingFakeGame();
+        await using var _h = ch; await using var _a = ca;
+
+        Assert.Equal("ok", await ch.Invoke<string>("EndGame"));
+
+        await HubClient.WaitFor(() => ca.Rooms.LastOrDefault() is { Phase: "lobby" } r ? r : null);
     }
 }

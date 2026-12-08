@@ -8,8 +8,11 @@ public interface IGameModule
 {
     string Key { get; }
 
-    /// <summary>Starts a game. Throw <see cref="GameStartException"/> with a Turkish message if it can't start.</summary>
-    IGameSession Start(Room room, JsonElement settings);
+    /// <summary>
+    /// Starts a game. Everything game-specific (Tombala cards, Tabu teams, settings) happens inside the session,
+    /// never in the room lobby. Throw <see cref="GameStartException"/> with a Turkish message if it can't start.
+    /// </summary>
+    IGameSession Start(Room room);
 }
 
 /// <summary>
@@ -22,7 +25,8 @@ public interface IGameSession
     /// <summary>What this user may see. Never include data the user must not see (e.g. hidden Tabu words).</summary>
     object? ViewFor(Guid userId);
 
-    Task HandleAsync(Guid userId, string action, JsonElement payload);
+    /// <returns>null on success, otherwise a Turkish message for the player (nothing is broadcast).</returns>
+    Task<string?> HandleAsync(Guid userId, string action, JsonElement payload);
 
     bool IsFinished { get; }
 

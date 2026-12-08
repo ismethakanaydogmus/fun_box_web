@@ -8,10 +8,9 @@ public class FakeGameModule : IGameModule
 {
     public string Key => "fake";
 
-    public IGameSession Start(Room room, JsonElement settings)
+    public IGameSession Start(Room room)
     {
-        if (settings.ValueKind == JsonValueKind.Object && settings.TryGetProperty("fail", out _))
-            throw new GameStartException("En az 4 oyuncu gerekli.");
+        if (room.Players.Count < 2) throw new GameStartException("En az 2 oyuncu gerekli.");
         return new FakeSession();
     }
 
@@ -21,11 +20,12 @@ public class FakeGameModule : IGameModule
         public bool IsFinished { get; set; }
         public object? ViewFor(Guid userId) => new Dictionary<string, object> { ["me"] = userId, ["actions"] = Actions.Count };
 
-        public Task HandleAsync(Guid userId, string action, JsonElement payload)
+        public Task<string?> HandleAsync(Guid userId, string action, JsonElement payload)
         {
+            if (action == "bad") return Task.FromResult<string?>("Olmaz.");
             Actions.Add((userId, action));
             if (action == "finish") IsFinished = true;
-            return Task.CompletedTask;
+            return Task.FromResult<string?>(null);
         }
 
         public void OnPlayerConnectionChanged(Guid userId, bool connected) { }

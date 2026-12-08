@@ -111,7 +111,7 @@ public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
     }
 
     /// <summary>Returns null on success, otherwise a Turkish message for the host.</summary>
-    public string? StartGame(string code, Guid byUserId, JsonElement settings)
+    public string? StartGame(string code, Guid byUserId)
     {
         if (!_rooms.TryGetValue(code, out var room)) return "Oda bulunamadı.";
         return Locked(room, () =>
@@ -121,7 +121,7 @@ public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
             if (room.SelectedGame is null || !_modules.TryGetValue(room.SelectedGame, out var module)) return "Önce bir oyun seç.";
             try
             {
-                room.Session = module.Start(room, settings);
+                room.Session = module.Start(room);
                 return null;
             }
             catch (GameStartException e)
@@ -131,13 +131,16 @@ public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
         });
     }
 
-    public void EndGame(string code)
+    /// <summary>Host only: stops the game (running or finished) and returns everyone to the lobby.</summary>
+    public string? EndGame(string code, Guid byUserId)
     {
-        if (!_rooms.TryGetValue(code, out var room)) return;
-        Locked(room, () =>
+        if (!_rooms.TryGetValue(code, out var room)) return "Oda bulunamadı.";
+        return Locked(room, () =>
         {
+            if (room.HostId != byUserId) return "Oyunu yalnızca oda sahibi bitirebilir.";
+            if (room.Session is null) return "Oyun yok.";
             room.Session = null;
-            return 0;
+            return (string?)null;
         });
     }
 

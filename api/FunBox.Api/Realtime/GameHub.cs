@@ -73,29 +73,43 @@ public class GameHub(
     }
 
     /// <returns>"ok" or a Turkish error message.</returns>
-    public async Task<string> StartGame(JsonElement settings)
+    public async Task<string> StartGame()
     {
         if (CurrentRoom() is not { } room) return "Oda bulunamadı.";
-        var error = rooms.StartGame(room.Code, Me, settings);
+        var error = rooms.StartGame(room.Code, Me);
         if (error is not null) return error;
         await broadcaster.BroadcastAsync(room);
         return "ok";
     }
 
-    public async Task GameAction(string action, JsonElement payload)
+    /// <returns>"ok" or a Turkish error message (errors are not broadcast).</returns>
+    public async Task<string> GameAction(string action, JsonElement payload)
     {
-        if (CurrentRoom() is not { } room) return;
+        if (CurrentRoom() is not { } room) return "Oyun yok.";
+        string? error;
         await room.Gate.WaitAsync();
         try
         {
-            if (room.Session is null || room.Players.All(p => p.User.Id != Me)) return;
-            await room.Session.HandleAsync(Me, action, payload);
+            if (room.Session is null || room.Players.All(p => p.User.Id != Me)) return "Oyun yok.";
+            error = await room.Session.HandleAsync(Me, action, payload);
         }
         finally
         {
             room.Gate.Release();
         }
+        if (error is not null) return error;
         await broadcaster.BroadcastAsync(room);
+        return "ok";
+    }
+
+    /// <returns>"ok" or a Turkish error message.</returns>
+    public async Task<string> EndGame()
+    {
+        if (CurrentRoom() is not { } room) return "Oda bulunamadı.";
+        var error = rooms.EndGame(room.Code, Me);
+        if (error is not null) return error;
+        await broadcaster.BroadcastAsync(room);
+        return "ok";
     }
 
     /// <returns>"ok" | "notInRoom" | "notFriend" | "offline"</returns>

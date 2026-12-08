@@ -13,7 +13,6 @@ public class RoomManagerTests
     public RoomManagerTests() => _rooms = new RoomManager(_time, [new FakeGameModule()]);
 
     private static UserDto U(string name) => new(Guid.NewGuid(), name, 1234, new AvatarDto("none", null));
-    private static readonly JsonElement NoSettings = JsonDocument.Parse("{}").RootElement;
 
     private Room RoomWith(params UserDto[] users)
     {
@@ -166,11 +165,11 @@ public class RoomManagerTests
     [Fact]
     public void StartGame_CreatesSession_PhasePlaying()
     {
-        var h = U("h");
-        var room = RoomWith(h);
+        var (h, a) = (U("h"), U("a"));
+        var room = RoomWith(h, a);
         _rooms.SelectGame(room.Code, h.Id, "fake");
 
-        var error = _rooms.StartGame(room.Code, h.Id, NoSettings);
+        var error = _rooms.StartGame(room.Code, h.Id);
 
         Assert.Null(error);
         Assert.Equal("playing", room.Phase);
@@ -185,25 +184,58 @@ public class RoomManagerTests
         var room = RoomWith(h);
         _rooms.SelectGame(room.Code, h.Id, "fake");
 
-        var error = _rooms.StartGame(room.Code, h.Id, JsonDocument.Parse("""{"fail":true}""").RootElement);
+        var error = _rooms.StartGame(room.Code, h.Id);
 
-        Assert.Equal("En az 4 oyuncu gerekli.", error);
+        Assert.Equal("En az 2 oyuncu gerekli.", error);
         Assert.Equal("lobby", room.Phase);
     }
 
     [Fact]
     public void EndGame_ReturnsToLobby_KeepsSelectedGame()
     {
-        var h = U("h");
-        var room = RoomWith(h);
+        var (h, a) = (U("h"), U("a"));
+        var room = RoomWith(h, a);
         _rooms.SelectGame(room.Code, h.Id, "fake");
-        _rooms.StartGame(room.Code, h.Id, NoSettings);
+        _rooms.StartGame(room.Code, h.Id);
 
-        _rooms.EndGame(room.Code);
+        Assert.Equal("Oyunu yalnızca oda sahibi bitirebilir.", _rooms.EndGame(room.Code, a.Id));
+        Assert.Null(_rooms.EndGame(room.Code, h.Id));
 
         Assert.Equal("lobby", room.Phase);
         Assert.Null(room.Session);
         Assert.Equal("fake", room.SelectedGame);
+    }
+
+    [Fact]
+    public void StartGame_ByNonHost_ReturnsMessage()
+    {
+        var (h, a) = (U("h"), U("a"));
+        var room = RoomWith(h, a);
+        _rooms.SelectGame(room.Code, h.Id, "fake");
+
+        Assert.Equal("Oyunu yalnızca oda sahibi başlatabilir.", _rooms.StartGame(room.Code, a.Id));
+        Assert.Equal("lobby", room.Phase);
+    }
+
+    [Fact]
+    public void EndGame_NoGame_ReturnsMessage()
+    {
+        var h = U("h");
+        var room = RoomWith(h);
+        Assert.Equal("Oyun yok.", _rooms.EndGame(room.Code, h.Id));
+    }
+
+    [Fact]
+    public void FinishedSession_PhaseFinished()
+    {
+        var (h, a) = (U("h"), U("a"));
+        var room = RoomWith(h, a);
+        _rooms.SelectGame(room.Code, h.Id, "fake");
+        _rooms.StartGame(room.Code, h.Id);
+
+        ((FakeGameModule.FakeSession)room.Session!).IsFinished = true;
+
+        Assert.Equal("finished", room.Phase);
     }
 
     [Fact]
@@ -225,7 +257,7 @@ public class RoomManagerTests
         var (h, a) = (U("h"), U("a"));
         var room = RoomWith(h, a);
         _rooms.SelectGame(room.Code, h.Id, "fake");
-        _rooms.StartGame(room.Code, h.Id, NoSettings);
+        _rooms.StartGame(room.Code, h.Id);
 
         var view = room.ViewFor(a.Id);
 

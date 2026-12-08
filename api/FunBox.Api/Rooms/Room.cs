@@ -20,7 +20,7 @@ public class Room(string code, Guid hostId)
     public Guid HostId { get; internal set; } = hostId;
     public string? SelectedGame { get; internal set; }
     public IGameSession? Session { get; internal set; }
-    public string Phase => Session is null ? "lobby" : "playing";
+    public string Phase => Session is null ? "lobby" : Session.IsFinished ? "finished" : "playing";
     public DateTimeOffset? EmptySince { get; internal set; }
 
     /// <summary>Serializes every change to this room and its game session.</summary>

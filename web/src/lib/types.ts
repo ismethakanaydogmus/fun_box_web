@@ -39,7 +39,7 @@ export interface RoomView {
   code: string
   players: PlayerView[]
   selectedGame: string | null
-  phase: 'lobby' | 'playing'
+  phase: 'lobby' | 'playing' | 'finished'
   game: unknown
   /** Grows with every state the server sends for this room. */
   version: number
