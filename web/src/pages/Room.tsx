@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { Tombala } from '../games/tombala/Tombala'
 import { useAuth } from '../lib/auth'
 import { useRealtime } from '../lib/realtime'
-import type { UserDto } from '../lib/types'
+import type { RoomView, UserDto } from '../lib/types'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { InviteSheet } from '../ui/InviteSheet'
@@ -13,9 +14,14 @@ import { useToast } from '../ui/Toast'
 type JoinState = 'joining' | 'ok' | 'notFound' | 'full' | 'error'
 
 const GAMES = [
-  { key: 'tabu', name: 'Tabu', blurb: 'Takımlar halinde, yasaklı kelimeleri kullanmadan anlat.' },
-  { key: 'tombala', name: 'Tombala', blurb: 'Kartını al, sayılar çekilsin, ilk çinkoyu kap.' },
+  { key: 'tabu', name: 'Tabu', blurb: 'Takımlar halinde, yasaklı kelimeleri kullanmadan anlat.', ready: false },
+  { key: 'tombala', name: 'Tombala', blurb: 'Kartını al, sayılar çekilsin, ilk çinkoyu kap.', ready: true },
 ]
+
+/** The game screen for the room's selected game; each game owns everything it shows. */
+const GAME_SCREENS: Record<string, (room: RoomView) => ReactNode> = {
+  tombala: (room) => <Tombala room={room} />,
+}
 
 function Ticket({ code }: { code: string }) {
   const toast = useToast()
@@ -85,6 +91,21 @@ export default function Room() {
     if (!ok) toast('Bu oyun yakında geliyor', 'error')
   }
 
+  async function startGame() {
+    const result = await invoke<string>('StartGame').catch((e: Error) => e.message)
+    if (result !== 'ok') toast(result, 'error')
+  }
+
+  if (view && view.phase !== 'lobby' && view.selectedGame && GAME_SCREENS[view.selectedGame])
+    return (
+      <Shell>
+        <p className="text-sm text-ink-soft">
+          Oda {code.slice(0, 4)} {code.slice(4)}, {view.players.length} kişi
+        </p>
+        {GAME_SCREENS[view.selectedGame](view)}
+      </Shell>
+    )
+
   return (
     <Shell>
       <Ticket code={code} />
@@ -129,11 +150,16 @@ export default function Room() {
             >
               <span className="font-display text-xl font-bold">{g.name}</span>
               <span className="text-xs">{g.blurb}</span>
-              <span className="mt-2 self-start rounded-full border-2 border-current px-2 text-xs font-semibold">Yakında</span>
+              {!g.ready && <span className="mt-2 self-start rounded-full border-2 border-current px-2 text-xs font-semibold">Yakında</span>}
             </button>
           ))}
         </div>
         {!me?.isHost && view && <p className="text-xs text-ink-soft">Oyunu oda sahibi seçer.</p>}
+        {me?.isHost && view?.selectedGame && (
+          <Button variant="primary" onClick={startGame}>
+            Oyunu başlat
+          </Button>
+        )}
       </section>
 
       <Button variant="danger" className="mt-auto" onClick={leave}>

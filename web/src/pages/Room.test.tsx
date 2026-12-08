@@ -1,6 +1,8 @@
 import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeRealtime, renderWith, roomView, user } from '../test/fakes'
+import { setupView } from '../games/tombala/fixtures'
 import Room from './Room'
 
 const me = user('ali', 4821)
@@ -42,5 +44,25 @@ describe('Room', () => {
     render(renderWith(<Room />, { rt, path: '/oda/11111111', route: '/oda/:code' }))
 
     expect(await screen.findByText('Oda dolu')).toBeInTheDocument()
+  })
+
+  it('lets the host start the selected game and shows a refusal', async () => {
+    const invoke = vi.fn(async (method: string) => (method === 'StartGame' ? 'En az 2 oyuncu gerekli.' : 'ok'))
+    const view = { ...roomView('48213907', [{ u: me, host: true }]), selectedGame: 'tombala' }
+    const rt = fakeRealtime({ room: view, invoke: invoke as never })
+    render(renderWith(<Room />, { rt, path: '/oda/48213907', route: '/oda/:code' }))
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Oyunu başlat' }))
+
+    expect(invoke).toHaveBeenCalledWith('StartGame')
+    expect(await screen.findByText('En az 2 oyuncu gerekli.')).toBeInTheDocument()
+  })
+
+  it('shows the game instead of the lobby while playing', async () => {
+    const view = { ...roomView('48213907', [{ u: me, host: true }]), selectedGame: 'tombala', phase: 'playing' as const, game: setupView() }
+    render(renderWith(<Room />, { rt: fakeRealtime({ room: view }), path: '/oda/48213907', route: '/oda/:code' }))
+
+    expect(await screen.findByRole('button', { name: 'Kart al' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'Oyun' })).not.toBeInTheDocument()
   })
 })
