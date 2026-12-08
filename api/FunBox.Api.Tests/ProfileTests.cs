@@ -1,0 +1,112 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Text;
+using FunBox.Api.Common;
+
+namespace FunBox.Api.Tests;
+
+[Collection("api")]
+public class ProfileTests(ApiFactory api)
+{
+    private static string Uniq() => "p" + Guid.NewGuid().ToString("N")[..10];
+
+    private static byte[] Webp(int size = 64)
+    {
+        var bytes = new byte[size];
+        Encoding.ASCII.GetBytes("RIFF").CopyTo(bytes, 0);
+        BitConverter.GetBytes(size - 8).CopyTo(bytes, 4);
+        Encoding.ASCII.GetBytes("WEBP").CopyTo(bytes, 8);
+        return bytes;
+    }
+
+    private static MultipartFormDataContent File(byte[] bytes, string type = "image/webp")
+    {
+        var content = new ByteArrayContent(bytes);
+        content.Headers.ContentType = new MediaTypeHeaderValue(type);
+        return new MultipartFormDataContent { { content, "file", "avatar.webp" } };
+    }
+
+    private async Task<(HttpClient client, UserDto user)> NewUser()
+    {
+        var reg = await api.RegisterAsync(Uniq());
+        return (api.CreateAuthedClient(reg.Token), reg.User);
+    }
+
+    [Fact]
+    public async Task SetPreset_Valid_UpdatesAvatar()
+    {
+        var (c, _) = await NewUser();
+
+        var res = await c.PutAsJsonAsync("/api/me/avatar/preset", new { key = "a07" });
+
+        var user = await res.Content.ReadFromJsonAsync<UserDto>();
+        Assert.Equal(new AvatarDto("preset", "a07"), user!.Avatar);
+    }
+
+    [Theory]
+    [InlineData("a25")]
+    [InlineData("x01")]
+    [InlineData("a00")]
+    public async Task SetPreset_Invalid_Returns400(string key)
+    {
+        var (c, _) = await NewUser();
+        var res = await c.PutAsJsonAsync("/api/me/avatar/preset", new { key });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task UploadAvatar_Valid_StoresAndReturnsUrl()
+    {
+        var (c, _) = await NewUser();
+
+        var res = await c.PostAsync("/api/me/avatar/upload", File(Webp()));
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var user = await res.Content.ReadFromJsonAsync<UserDto>();
+        Assert.Equal("upload", user!.Avatar.Kind);
+        Assert.Contains(user.Avatar.Value, api.Avatars.Uploaded);
+    }
+
+    [Fact]
+    public async Task UploadAvatar_InvalidFile_Returns400_KeepsOld()
+    {
+        var (c, _) = await NewUser();
+        await c.PutAsJsonAsync("/api/me/avatar/preset", new { key = "a03" });
+        var deletedBefore = api.Avatars.Deleted.Count;
+
+        var png = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 0, 0, 0, 0, 0, 0 };
+        var pngRes = await c.PostAsync("/api/me/avatar/upload", File(png));
+        var bigRes = await c.PostAsync("/api/me/avatar/upload", File(Webp(301 * 1024)));
+        var me = await c.GetFromJsonAsync<UserDto>("/api/me");
+
+        Assert.Equal(HttpStatusCode.BadRequest, pngRes.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, bigRes.StatusCode);
+        Assert.Equal(new AvatarDto("preset", "a03"), me!.Avatar);
+        Assert.Equal(deletedBefore, api.Avatars.Deleted.Count);
+    }
+
+    [Fact]
+    public async Task ReplacingUpload_DeletesPrevious()
+    {
+        var (c, _) = await NewUser();
+        var first = (await (await c.PostAsync("/api/me/avatar/upload", File(Webp()))).Content.ReadFromJsonAsync<UserDto>())!;
+
+        await c.PostAsync("/api/me/avatar/upload", File(Webp()));
+
+        Assert.Contains(first.Avatar.Value, api.Avatars.Deleted);
+    }
+
+    [Fact]
+    public async Task RemoveAvatar_ResetsToNone_AndDeletesUpload()
+    {
+        var (c, _) = await NewUser();
+        var up = (await (await c.PostAsync("/api/me/avatar/upload", File(Webp()))).Content.ReadFromJsonAsync<UserDto>())!;
+
+        var res = await c.DeleteAsync("/api/me/avatar");
+
+        var user = await res.Content.ReadFromJsonAsync<UserDto>();
+        Assert.Equal(new AvatarDto("none", null), user!.Avatar);
+        Assert.Contains(up.Avatar.Value, api.Avatars.Deleted);
+    }
+}

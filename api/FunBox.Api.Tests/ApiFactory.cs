@@ -1,5 +1,6 @@
 using System.Net.Http.Json;
 using FunBox.Api.Common;
+using FunBox.Api.Profile;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     private readonly PostgreSqlContainer _db = new PostgreSqlBuilder("postgres:17-alpine").Build();
 
     public FakeTimeProvider Time { get; } = new(DateTimeOffset.Parse("2026-12-08T12:00:00Z"));
+    public FakeAvatarStorage Avatars { get; } = new();
 
     public async Task InitializeAsync() => await _db.StartAsync();
 
@@ -54,6 +56,8 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         {
             s.RemoveAll<TimeProvider>();
             s.AddSingleton<TimeProvider>(Time);
+            s.RemoveAll<IAvatarStorage>();
+            s.AddSingleton<IAvatarStorage>(Avatars);
         });
     }
 }
