@@ -1,0 +1,46 @@
+import { render, screen, within } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fakeRealtime, renderWith, roomView, user } from '../test/fakes'
+import Room from './Room'
+
+const me = user('ali', 4821)
+const host = user('veli', 1234)
+
+beforeEach(() => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (url: string) =>
+      url.endsWith('/api/me') ? Response.json(me) : Response.json({ friends: [], incoming: [], outgoing: [] }),
+    ),
+  )
+})
+afterEach(() => vi.unstubAllGlobals())
+
+describe('Room', () => {
+  it('joins the room and lists players with the host badge', async () => {
+    const rt = fakeRealtime({ room: roomView('48213907', [{ u: host, host: true }, { u: me }]) })
+    render(renderWith(<Room />, { rt, path: '/oda/48213907', route: '/oda/:code' }))
+
+    const list = await screen.findByRole('list', { name: 'Oyuncular' })
+    const items = within(list).getAllByRole('listitem')
+    expect(items).toHaveLength(2)
+    expect(within(items[0]).getByText('veli')).toBeInTheDocument()
+    expect(within(items[0]).getByText('Oda sahibi')).toBeInTheDocument()
+    expect(within(items[1]).queryByText('Oda sahibi')).not.toBeInTheDocument()
+    expect(rt.invoke).toHaveBeenCalledWith('JoinRoom', '48213907')
+  })
+
+  it('shows a message when the room does not exist', async () => {
+    const rt = fakeRealtime({ invoke: vi.fn().mockResolvedValue('notFound') })
+    render(renderWith(<Room />, { rt, path: '/oda/11111111', route: '/oda/:code' }))
+
+    expect(await screen.findByText('Oda bulunamadı')).toBeInTheDocument()
+  })
+
+  it('shows a message when the room is full', async () => {
+    const rt = fakeRealtime({ invoke: vi.fn().mockResolvedValue('full') })
+    render(renderWith(<Room />, { rt, path: '/oda/11111111', route: '/oda/:code' }))
+
+    expect(await screen.findByText('Oda dolu')).toBeInTheDocument()
+  })
+})

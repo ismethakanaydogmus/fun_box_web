@@ -2,12 +2,14 @@ import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { apiFetch } from '../lib/api'
 import { useAuth } from '../lib/auth'
+import { useRealtime } from '../lib/realtime'
 import { Button } from '../ui/Button'
 import { Shell } from '../ui/Shell'
 import { useToast } from '../ui/Toast'
 
 export default function Home() {
   const { user } = useAuth()
+  const { room } = useRealtime()
   const navigate = useNavigate()
   const toast = useToast()
   const [code, setCode] = useState('')
@@ -49,6 +51,13 @@ export default function Home() {
         </button>
       </section>
 
+      {room && (
+        <Link to={`/oda/${room.code}`} className="piece press flex items-center justify-between bg-mustard px-5 py-4 font-semibold">
+          <span>Odana dön</span>
+          <span className="font-display text-xl tracking-[0.12em]">{room.code.slice(0, 4)} {room.code.slice(4)}</span>
+        </Link>
+      )}
+
       <Button variant="primary" onClick={createRoom} disabled={creating} className="deal-in min-h-20 text-xl">
         Oda oluştur
       </Button>
@@ -65,7 +74,7 @@ export default function Home() {
             placeholder="8 haneli kod"
             value={code}
             onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 8))}
-            className="min-h-12 w-0 flex-1 rounded-[10px] border-2 border-ink bg-card px-3.5 font-display text-xl tracking-[0.15em] outline-none focus-visible:outline-3 focus-visible:outline-offset-0 focus-visible:outline-felt"
+            className="min-h-12 w-0 flex-1 rounded-[10px] border-2 border-ink bg-card px-3.5 font-display text-xl tracking-[0.15em] outline-none placeholder:font-sans placeholder:text-base placeholder:tracking-normal focus-visible:outline-3 focus-visible:outline-offset-0 focus-visible:outline-felt"
           />
           <Button type="submit" disabled={code.length !== 8}>
             Katıl

@@ -17,6 +17,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public FakeTimeProvider Time { get; } = new(DateTimeOffset.Parse("2026-12-08T12:00:00Z"));
     public FakeAvatarStorage Avatars { get; } = new();
+    public const string WebOrigin = "https://funbox.test";
 
     public async Task InitializeAsync() => await _db.StartAsync();
 
@@ -52,6 +53,7 @@ public class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder.UseSetting("ConnectionStrings:Default", _db.GetConnectionString());
+        builder.UseSetting("Cors:Origins", WebOrigin);
         builder.UseSetting("Jwt:Key", "test-key-test-key-test-key-test-key-0123456789");
         builder.ConfigureServices(s =>
         {

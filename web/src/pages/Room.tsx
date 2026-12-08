@@ -1,0 +1,161 @@
+import { useEffect, useState } from 'react'
+import { Link, useNavigate, useParams } from 'react-router'
+import { useAuth } from '../lib/auth'
+import { useRealtime } from '../lib/realtime'
+import type { UserDto } from '../lib/types'
+import { Avatar } from '../ui/Avatar'
+import { Button } from '../ui/Button'
+import { InviteSheet } from '../ui/InviteSheet'
+import { PlayerSheet } from '../ui/PlayerSheet'
+import { Shell } from '../ui/Shell'
+import { useToast } from '../ui/Toast'
+
+type JoinState = 'joining' | 'ok' | 'notFound' | 'full' | 'error'
+
+const GAMES = [
+  { key: 'tabu', name: 'Tabu', blurb: 'Takımlar halinde, yasaklı kelimeleri kullanmadan anlat.' },
+  { key: 'tombala', name: 'Tombala', blurb: 'Kartını al, sayılar çekilsin, ilk çinkoyu kap.' },
+]
+
+function Ticket({ code }: { code: string }) {
+  const toast = useToast()
+  async function share() {
+    const url = `${location.origin}/oda/${code}`
+    if (navigator.share) await navigator.share({ title: 'Fun Box odası', text: `Oda kodu: ${code}`, url }).catch(() => {})
+    else {
+      await navigator.clipboard?.writeText(code)
+      toast('Oda kodu kopyalandı')
+    }
+  }
+  return (
+    <button
+      onClick={share}
+      aria-label={`Oda kodu ${code}, paylaş`}
+      className="piece press deal-in relative flex flex-col items-center gap-1 overflow-hidden bg-mustard py-5"
+    >
+      {/* punched ticket edges */}
+      <span aria-hidden className="absolute top-1/2 -left-3 h-6 w-6 -translate-y-1/2 rounded-full border-2 border-ink bg-paper" />
+      <span aria-hidden className="absolute top-1/2 -right-3 h-6 w-6 -translate-y-1/2 rounded-full border-2 border-ink bg-paper" />
+      <span className="text-sm font-semibold">Oda kodu</span>
+      <span className="font-display text-4xl font-black tracking-[0.12em]">
+        {code.slice(0, 4)} {code.slice(4)}
+      </span>
+      <span className="text-xs">Dokun, paylaş</span>
+    </button>
+  )
+}
+
+export default function Room() {
+  const { code = '' } = useParams()
+  const { user } = useAuth()
+  const { room, invoke, status, closedRoom } = useRealtime()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const [join, setJoin] = useState<JoinState>('joining')
+  const [inviting, setInviting] = useState(false)
+  const [selected, setSelected] = useState<UserDto | null>(null)
+
+  useEffect(() => {
+    if (status !== 'connected') return
+    let cancelled = false
+    invoke<string>('JoinRoom', code).then(
+      (r) => !cancelled && setJoin(r === 'ok' ? 'ok' : r === 'full' ? 'full' : 'notFound'),
+      () => !cancelled && setJoin('error'),
+    )
+    return () => {
+      cancelled = true
+    }
+  }, [code, invoke, status])
+
+  if (closedRoom === code) return <Gone title="Oda kapandı" text="Odada uzun süre kimse kalmadığı için kapandı." />
+  if (join === 'notFound') return <Gone title="Oda bulunamadı" text="Kodu kontrol et ya da yeni bir oda oluştur." />
+  if (join === 'full') return <Gone title="Oda dolu" text="Bu odada 20 kişi var, daha fazla yer yok." />
+  if (join === 'error') return <Gone title="Bağlanılamadı" text="İnternet bağlantını kontrol edip sayfayı yenile." />
+
+  const view = room?.code === code ? room : null
+  const me = view?.players.find((p) => p.user.id === user?.id)
+
+  async function leave() {
+    await invoke('LeaveRoom').catch(() => {})
+    navigate('/')
+  }
+
+  async function selectGame(key: string) {
+    const ok = await invoke<boolean>('SelectGame', key).catch(() => false)
+    if (!ok) toast('Bu oyun yakında geliyor', 'error')
+  }
+
+  return (
+    <Shell>
+      <Ticket code={code} />
+
+      <section className="flex flex-col gap-3">
+        <div className="flex items-center justify-between">
+          <h2 className="text-xl font-bold">Masadakiler {view && <span className="text-ink-soft">({view.players.length})</span>}</h2>
+          <Button className="min-h-10 px-3 text-sm" onClick={() => setInviting(true)}>
+            Davet et
+          </Button>
+        </div>
+        <ul aria-label="Oyuncular" className="flex flex-col gap-2">
+          {view?.players.map((p) => (
+            <li key={p.user.id}>
+              <button
+                disabled={p.user.id === user?.id}
+                onClick={() => setSelected(p.user)}
+                className="flex w-full items-center gap-3 rounded-[10px] p-1.5 text-left enabled:hover:bg-card"
+              >
+                <Avatar user={p.user} size={44} dim={!p.connected} />
+                <span className={`flex-1 font-semibold ${p.connected ? '' : 'text-ink-soft'}`}>
+                  {p.user.username}
+                  {p.user.id === user?.id && <span className="font-normal text-ink-soft"> (sen)</span>}
+                  {!p.connected && <span className="block text-xs font-normal">Bağlantısı koptu</span>}
+                </span>
+                {p.isHost && <span className="rounded-full border-2 border-ink bg-mustard px-2.5 py-0.5 text-xs font-semibold">Oda sahibi</span>}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <h2 className="text-xl font-bold">Oyun</h2>
+        <div className="grid grid-cols-2 gap-3">
+          {GAMES.map((g) => (
+            <button
+              key={g.key}
+              disabled={!me?.isHost}
+              onClick={() => selectGame(g.key)}
+              className={`piece flex flex-col gap-1 p-4 text-left ${view?.selectedGame === g.key ? 'bg-felt text-card' : ''}`}
+            >
+              <span className="font-display text-xl font-bold">{g.name}</span>
+              <span className="text-xs">{g.blurb}</span>
+              <span className="mt-2 self-start rounded-full border-2 border-current px-2 text-xs font-semibold">Yakında</span>
+            </button>
+          ))}
+        </div>
+        {!me?.isHost && view && <p className="text-xs text-ink-soft">Oyunu oda sahibi seçer.</p>}
+      </section>
+
+      <Button variant="danger" className="mt-auto" onClick={leave}>
+        Odadan çık
+      </Button>
+
+      {inviting && <InviteSheet onClose={() => setInviting(false)} roomPlayerIds={view?.players.map((p) => p.user.id) ?? []} />}
+      {selected && <PlayerSheet player={selected} onClose={() => setSelected(null)} />}
+    </Shell>
+  )
+}
+
+function Gone({ title, text }: { title: string; text: string }) {
+  return (
+    <Shell>
+      <section className="flex flex-col items-start gap-3 pt-8">
+        <h1 className="text-3xl font-bold">{title}</h1>
+        <p className="text-ink-soft">{text}</p>
+        <Link to="/" className="piece press bg-felt px-5 py-3 font-semibold text-card">
+          Ana sayfaya dön
+        </Link>
+      </section>
+    </Shell>
+  )
+}
