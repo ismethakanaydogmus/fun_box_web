@@ -105,7 +105,8 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
+// HEAD too: uptime monitors (UptimeRobot free) check with HEAD.
+app.MapMethods("/health", ["GET", "HEAD"], async (AppDbContext db, CancellationToken ct) =>
 {
     try
     {

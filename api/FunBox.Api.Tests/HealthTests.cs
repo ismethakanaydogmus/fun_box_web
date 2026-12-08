@@ -15,4 +15,12 @@ public class HealthTests(ApiFactory api)
         var body = await res.Content.ReadFromJsonAsync<Dictionary<string, string>>();
         Assert.Equal("ok", body!["status"]);
     }
+
+    [Fact]
+    public async Task Health_AnswersHead_ForUptimeMonitors()
+    {
+        var res = await api.CreateClient().SendAsync(new HttpRequestMessage(HttpMethod.Head, "/health"));
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+    }
 }
