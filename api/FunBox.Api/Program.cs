@@ -1,6 +1,7 @@
 using System.Threading.RateLimiting;
 using FunBox.Api.Auth;
 using FunBox.Api.Data;
+using FunBox.Api.Friends;
 using FunBox.Api.Profile;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -14,6 +15,9 @@ builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(config.GetConnectio
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddHttpClient<IAvatarStorage, SupabaseAvatarStorage>();
+builder.Services.AddScoped<FriendService>();
+builder.Services.AddSingleton<IFriendNotifier, NullFriendNotifier>();
+builder.Services.AddSingleton<IPresenceReader, OfflinePresenceReader>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
@@ -85,6 +89,7 @@ app.MapGet("/health", async (AppDbContext db, CancellationToken ct) =>
 
 app.MapAuth();
 app.MapProfile();
+app.MapFriends();
 
 app.Run();
 
