@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="FunBox.Api.Tests/FunBox.Api.Tests.csproj" />
+  <Project Path="FunBox.Api/FunBox.Api.csproj" />
+</Solution>
