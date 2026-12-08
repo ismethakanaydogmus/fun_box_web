@@ -1,0 +1,4 @@
+**/bin/
+**/obj/
+FunBox.Api.Tests/
+*.user

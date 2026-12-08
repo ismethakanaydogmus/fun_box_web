@@ -10,11 +10,21 @@ using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
+using Npgsql;
 
 var builder = WebApplication.CreateBuilder(args);
 var config = builder.Configuration;
 
-builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(config.GetConnectionString("Default")));
+// Render (and similar hosts) tell the app which port to listen on.
+if (Environment.GetEnvironmentVariable("PORT") is { Length: > 0 } port)
+    builder.WebHost.UseUrls($"http://0.0.0.0:{port}");
+
+// Supabase doesn't use GSS/Kerberos; skipping it avoids probing for libgssapi in the container.
+var dbConnection = new NpgsqlConnectionStringBuilder(config.GetConnectionString("Default"))
+{
+    GssEncryptionMode = GssEncryptionMode.Disable,
+}.ConnectionString;
+builder.Services.AddDbContext<AppDbContext>(o => o.UseNpgsql(dbConnection));
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddSingleton<TokenService>();
 builder.Services.AddHttpClient<IAvatarStorage, SupabaseAvatarStorage>();

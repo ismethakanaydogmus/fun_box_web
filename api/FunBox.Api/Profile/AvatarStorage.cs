@@ -24,7 +24,7 @@ public class SupabaseAvatarStorage(HttpClient http, IConfiguration config) : IAv
             Content = new StreamContent(webp),
         };
         req.Content.Headers.ContentType = new MediaTypeHeaderValue("image/webp");
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Key);
+        Authorize(req);
         req.Headers.Add("x-upsert", "false");
         req.Headers.CacheControl = new CacheControlHeaderValue { MaxAge = TimeSpan.FromDays(365) };
         using var res = await http.SendAsync(req, ct);
@@ -37,8 +37,14 @@ public class SupabaseAvatarStorage(HttpClient http, IConfiguration config) : IAv
         if (!publicUrl.StartsWith(PublicPrefix, StringComparison.Ordinal)) return;
         var path = publicUrl[PublicPrefix.Length..];
         using var req = new HttpRequestMessage(HttpMethod.Delete, $"{BaseUrl}/storage/v1/object/{Bucket}/{path}");
-        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Key);
+        Authorize(req);
         using var res = await http.SendAsync(req, ct);
         res.EnsureSuccessStatusCode();
+    }
+
+    private void Authorize(HttpRequestMessage req)
+    {
+        req.Headers.Add("apikey", Key);
+        req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", Key);
     }
 }

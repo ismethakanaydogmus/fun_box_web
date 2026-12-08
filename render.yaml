@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: funbox-api
+    runtime: docker
+    plan: free
+    rootDir: api
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: Jwt__Key
+        generateValue: true
+      - key: ConnectionStrings__Default
+        sync: false
+      - key: Supabase__Url
+        sync: false
+      - key: Supabase__ServiceKey
+        sync: false
+      - key: Cors__Origins
+        sync: false
