@@ -1,7 +1,9 @@
 import type { ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
 import { AuthProvider, useAuth } from './lib/auth'
+import Home from './pages/Home'
 import Login from './pages/Login'
+import Profile from './pages/Profile'
 import Register from './pages/Register'
 import { ServerGate } from './ui/ServerWaking'
 import { ToastProvider } from './ui/Toast'
@@ -18,16 +20,6 @@ function GuestOnly({ children }: { children: ReactNode }) {
   return token ? <Navigate to="/" replace /> : children
 }
 
-function HomePlaceholder() {
-  const { user, logout } = useAuth()
-  return (
-    <main className="p-6">
-      <p>Merhaba {user?.username}</p>
-      <button onClick={logout}>Çıkış yap</button>
-    </main>
-  )
-}
-
 export default function App() {
   return (
     <ServerGate>
@@ -37,7 +29,8 @@ export default function App() {
             <Routes>
               <Route path="/giris" element={<GuestOnly><Login /></GuestOnly>} />
               <Route path="/kayit" element={<GuestOnly><Register /></GuestOnly>} />
-              <Route path="/" element={<RequireAuth><HomePlaceholder /></RequireAuth>} />
+              <Route path="/" element={<RequireAuth><Home /></RequireAuth>} />
+              <Route path="/profil" element={<RequireAuth><Profile /></RequireAuth>} />
               <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
           </BrowserRouter>
