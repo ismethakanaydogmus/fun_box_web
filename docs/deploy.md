@@ -74,6 +74,9 @@ Render'ın ücretsiz sunucusu 15 dakika boyunca istek almazsa uyur ve uyandığ�
 - [ ] Sitede kayıt olunabiliyor
 - [ ] İki telefonla: arkadaş ekle, oda kur, davet et, davetle katıl
 - [ ] Profil fotoğrafı yüklenebiliyor (Supabase Storage'da `avatars` klasörünün içinde görünüyor)
+- [ ] Giriş denemesi sınırı kişiye göre işliyor: bir telefonda (mobil veri) 11 kez yanlış şifre gir; o telefon "çok fazla deneme" hatası alırken
+      Wi-Fi'deki başka bir cihaz hâlâ giriş yapabilmeli. İkisi birden engelleniyorsa sunucu herkesi tek bir adresten görüyor demektir;
+      `Program.cs` içindeki `ForwardLimit` ayarına bakılmalı (sınır şu an Render'ın önündeki tek vekil sunucuya göre ayarlı).
 
 ---
 

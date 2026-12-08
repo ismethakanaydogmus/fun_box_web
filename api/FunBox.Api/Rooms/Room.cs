@@ -26,10 +26,14 @@ public class Room(string code, Guid hostId)
     /// <summary>Serializes every change to this room and its game session.</summary>
     public SemaphoreSlim Gate { get; } = new(1, 1);
 
+    /// <summary>Bumped for every broadcast snapshot, so clients can drop states that arrive out of order.</summary>
+    public long Version { get; internal set; }
+
     public RoomView ViewFor(Guid userId) => new(
         Code,
         PlayerList.Select(p => new PlayerView(p.User, p.Connected, p.User.Id == HostId)).ToList(),
         SelectedGame,
         Phase,
-        Session?.ViewFor(userId));
+        Session?.ViewFor(userId),
+        Version);
 }

@@ -12,6 +12,7 @@ public class UsernameRulesTests
     [InlineData("ali veli", false)]
     [InlineData("ali-veli", false)]
     [InlineData("", false)]
+    [InlineData("ilker\n", false)]
     public void IsValid(string name, bool expected) => Assert.Equal(expected, UsernameRules.IsValid(name));
 
     [Fact]

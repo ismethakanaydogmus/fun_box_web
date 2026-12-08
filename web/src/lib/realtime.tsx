@@ -22,6 +22,15 @@ export interface Realtime {
   reconnect(): void
 }
 
+const BACKOFF = [0, 2000, 5000, 10000, 15000]
+
+/** Delay before reconnect attempt `n`: quick at first, then every 30 s forever (phones sleep, trains go through tunnels). */
+export const retryDelay = (n: number) => BACKOFF[n] ?? 30000
+
+/** Broadcasts can overtake each other; keep only the newest state of a room. */
+export const isNewerRoom = (prev: RoomView | null, next: RoomView) =>
+  !prev || prev.code !== next.code || next.version > prev.version
+
 export const RealtimeContext = createContext<Realtime | null>(null)
 
 export function RealtimeProvider({ children }: { children: ReactNode }) {
@@ -41,7 +50,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     if (!token) return
     const c = new HubConnectionBuilder()
       .withUrl(`${API_URL}/hubs/game`, { accessTokenFactory: () => token })
-      .withAutomaticReconnect([0, 2000, 5000, 10000, 15000, 30000])
+      .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (ctx) => retryDelay(ctx.previousRetryCount) })
       .configureLogging(LogLevel.Warning)
       .build()
     let replaced = false
@@ -49,7 +58,7 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
     c.on('RoomState', (view: RoomView) => {
       joinedCode.current = view.code
-      setRoom(view)
+      setRoom((r) => (isNewerRoom(r, view) ? view : r))
       setClosedRoom(null)
     })
     c.on('RoomClosed', (code: string) => {
@@ -73,12 +82,22 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     })
     c.onclose(() => !replaced && setStatus('offline'))
 
+    // A dropped connection (e.g. the phone slept) comes back when the user returns or the network does.
+    const revive = () => {
+      if (!replaced && document.visibilityState === 'visible' && c.state === HubConnectionState.Disconnected)
+        setGeneration((g) => g + 1)
+    }
+    document.addEventListener('visibilitychange', revive)
+    window.addEventListener('online', revive)
+
     setStatus('connecting')
     ready.current = c.start().then(
       () => setStatus('connected'),
       () => setStatus('offline'),
     )
     return () => {
+      document.removeEventListener('visibilitychange', revive)
+      window.removeEventListener('online', revive)
       replaced = true
       c.stop()
       conn.current = null

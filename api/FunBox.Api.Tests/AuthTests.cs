@@ -32,6 +32,37 @@ public class AuthTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task Register_DotlessCapitalI_IsSeparateName()
+    {
+        var suffix = Guid.NewGuid().ToString("N")[..8];
+        await api.RegisterAsync("ilker" + suffix);
+
+        var res = await api.NewClient().PostAsJsonAsync("/api/auth/register",
+            new { username = "ILKER" + suffix.ToUpperInvariant(), password = "secret1" });
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task Register_TrailingNewline_Returns400()
+    {
+        var res = await api.NewClient().PostAsJsonAsync("/api/auth/register", new { username = "ilker\n", password = "secret1" });
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task UsernameAvailable_DoesNotUseUpLoginLimit()
+    {
+        var client = api.NewClient();
+        for (var i = 0; i < 15; i++)
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/api/auth/username-available?u=name{i}xx")).StatusCode);
+
+        var login = await client.PostAsJsonAsync("/api/auth/login", new { username = "nobody_y", password = "secret1" });
+
+        Assert.Equal(HttpStatusCode.Unauthorized, login.StatusCode);
+    }
+
+    [Fact]
     public async Task Register_ConcurrentSameName_OneSucceedsOneConflicts()
     {
         var name = Uniq();

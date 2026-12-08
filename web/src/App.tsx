@@ -9,6 +9,7 @@ import Profile from './pages/Profile'
 import Register from './pages/Register'
 import Room from './pages/Room'
 import { Button } from './ui/Button'
+import { ConnectionBanner } from './ui/ConnectionBanner'
 import { InviteToasts } from './ui/InviteToast'
 import { ServerGate } from './ui/ServerWaking'
 import { ToastProvider } from './ui/Toast'
@@ -40,6 +41,7 @@ function SignedIn({ children }: { children: ReactNode }) {
     )
   return (
     <>
+      <ConnectionBanner />
       <InviteToasts />
       {children}
     </>

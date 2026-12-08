@@ -114,6 +114,10 @@ public class FriendService(AppDbContext db, IFriendNotifier notifier, TimeProvid
         catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
         {
             db.ChangeTracker.Clear();
+            // Already friends (e.g. crossed requests): the accepted request must still go away.
+            await db.FriendRequests.Where(r => (r.FromId == x && r.ToId == y) || (r.FromId == y && r.ToId == x)).ExecuteDeleteAsync();
+            await notifier.FriendsChanged(x);
+            await notifier.FriendsChanged(y);
             return false;
         }
         await notifier.FriendsChanged(x);

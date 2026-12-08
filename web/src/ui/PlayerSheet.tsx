@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fetchFriends, sendFriendRequest } from '../lib/friends'
+import { fetchFriends, requestFriend, sendResultText } from '../lib/friends'
 import type { UserDto } from '../lib/types'
 import { Avatar } from './Avatar'
 import { Button } from './Button'
@@ -29,9 +29,9 @@ export function PlayerSheet({ player, onClose }: { player: UserDto; onClose: () 
 
   async function add() {
     try {
-      const text = await sendFriendRequest({ userId: player.id })
-      setMessage(text)
-      setRelation(text === 'İstek gönderildi' ? 'sent' : 'friend')
+      const result = await requestFriend({ userId: player.id })
+      setMessage(sendResultText[result])
+      setRelation(result === 'Sent' || result === 'AlreadyPending' ? 'sent' : 'friend')
     } catch (e) {
       setMessage((e as Error).message)
     }

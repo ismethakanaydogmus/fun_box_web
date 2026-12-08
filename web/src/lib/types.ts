@@ -41,6 +41,8 @@ export interface RoomView {
   selectedGame: string | null
   phase: 'lobby' | 'playing'
   game: unknown
+  /** Grows with every state the server sends for this room. */
+  version: number
 }
 export interface InviteDto {
   id: string

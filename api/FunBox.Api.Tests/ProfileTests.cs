@@ -87,6 +87,16 @@ public class ProfileTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task UploadAvatar_HugeRequest_RejectedBeforeBuffering()
+    {
+        var (c, _) = await NewUser();
+        var uploadsBefore = api.Avatars.Uploaded.Count;
+        var res = await c.PostAsync("/api/me/avatar/upload", File(Webp(2 * 1024 * 1024)));
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, res.StatusCode);
+        Assert.Equal(uploadsBefore, api.Avatars.Uploaded.Count);
+    }
+
+    [Fact]
     public async Task ReplacingUpload_DeletesPrevious()
     {
         var (c, _) = await NewUser();

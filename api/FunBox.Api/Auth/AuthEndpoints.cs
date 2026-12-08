@@ -19,13 +19,13 @@ public static class AuthEndpoints
 
         g.MapPost("/register", Register);
         g.MapPost("/login", Login);
-        g.MapGet("/username-available", async (string? u, AppDbContext db, CancellationToken ct) =>
+        app.MapGet("/api/auth/username-available", async (string? u, AppDbContext db, CancellationToken ct) =>
         {
             if (!UsernameRules.IsValid(u)) return Results.Ok(new { available = false, valid = false });
             var norm = UsernameRules.Normalize(u!);
             var taken = await db.Users.AnyAsync(x => x.UsernameNormalized == norm, ct);
             return Results.Ok(new { available = !taken, valid = true });
-        });
+        }).RequireRateLimiting("availability");
 
         app.MapGet("/api/me", async (HttpContext http, AppDbContext db, CancellationToken ct) =>
         {

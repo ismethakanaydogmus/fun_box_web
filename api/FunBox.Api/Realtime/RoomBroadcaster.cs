@@ -14,6 +14,7 @@ public class RoomBroadcaster(IHubContext<GameHub> hub)
         await room.Gate.WaitAsync();
         try
         {
+            room.Version++;
             views = room.Players.Where(p => p.Connected).Select(p => (p.User.Id, room.ViewFor(p.User.Id))).ToList();
         }
         finally

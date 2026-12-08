@@ -3,6 +3,7 @@ using System.Text.RegularExpressions;
 using FunBox.Api.Auth;
 using FunBox.Api.Common;
 using FunBox.Api.Data;
+using Microsoft.AspNetCore.Mvc;
 
 namespace FunBox.Api.Profile;
 
@@ -11,6 +12,7 @@ public record PresetBody(string? Key);
 public static partial class ProfileEndpoints
 {
     public const int MaxUploadBytes = 300 * 1024;
+    private const int MaxRequestBytes = MaxUploadBytes + 64 * 1024; // room for multipart framing
 
     [GeneratedRegex("^a(0[1-9]|1[0-9]|2[0-4])$")]
     private static partial Regex PresetKey();
@@ -26,8 +28,13 @@ public static partial class ProfileEndpoints
             return await SetAvatar(http, db, storage, log, "preset", body.Key, ct);
         });
 
-        g.MapPost("/upload", async (IFormFile? file, HttpContext http, AppDbContext db, IAvatarStorage storage, ILogger<PresetBody> log, CancellationToken ct) =>
+        g.MapPost("/upload", async (HttpContext http, AppDbContext db, IAvatarStorage storage, ILogger<PresetBody> log, CancellationToken ct) =>
         {
+            // Check the declared size before buffering the form; Kestrel's limit below covers chunked bodies.
+            if (http.Request.ContentLength > MaxRequestBytes)
+                return Results.Json(new ErrorResponse("Fotoğraf en fazla 300 KB olabilir."), statusCode: StatusCodes.Status413PayloadTooLarge);
+            if (!http.Request.HasFormContentType) return Results.BadRequest(new ErrorResponse("Fotoğraf seçilmedi."));
+            var file = (await http.Request.ReadFormAsync(ct)).Files.GetFile("file");
             if (file is null || file.Length == 0 || file.Length > MaxUploadBytes)
                 return Results.BadRequest(new ErrorResponse("Fotoğraf en fazla 300 KB olabilir."));
 
@@ -39,7 +46,9 @@ public static partial class ProfileEndpoints
             buffer.Position = 0;
             var url = await storage.UploadAsync(http.User.UserId(), buffer, ct);
             return await SetAvatar(http, db, storage, log, "upload", url, ct);
-        }).DisableAntiforgery();
+        }).DisableAntiforgery()
+          // Reject oversized bodies before the form is buffered (the free instance has 512 MB).
+          .WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes));
 
         g.MapDelete("", async (HttpContext http, AppDbContext db, IAvatarStorage storage, ILogger<PresetBody> log, CancellationToken ct) =>
             await SetAvatar(http, db, storage, log, null, null, ct));

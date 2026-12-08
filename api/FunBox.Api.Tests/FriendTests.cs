@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Json;
 using FunBox.Api.Common;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace FunBox.Api.Tests;
 
@@ -164,6 +165,31 @@ public class FriendTests(ApiFactory api)
         Assert.Equal(HttpStatusCode.NoContent, res.StatusCode);
         Assert.Empty((await List(a)).Friends);
         Assert.Empty((await List(b)).Friends);
+    }
+
+    [Fact]
+    public async Task CrossedRequests_AcceptingSecond_RemovesIt()
+    {
+        var (a, ua) = await NewUser();
+        var (b, ub) = await NewUser();
+        // Simulate two requests created at the same instant in both directions.
+        using (var scope = api.Services.CreateScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<FunBox.Api.Data.AppDbContext>();
+            db.FriendRequests.Add(new() { Id = Guid.NewGuid(), FromId = ua.Id, ToId = ub.Id, CreatedAt = DateTimeOffset.UtcNow });
+            db.FriendRequests.Add(new() { Id = Guid.NewGuid(), FromId = ub.Id, ToId = ua.Id, CreatedAt = DateTimeOffset.UtcNow });
+            await db.SaveChangesAsync();
+        }
+        var toB = Assert.Single((await List(b)).Incoming);
+        var toA = Assert.Single((await List(a)).Incoming);
+
+        await b.PostAsync($"/api/friends/requests/{toB.Id}/accept", null);
+        var second = await a.PostAsync($"/api/friends/requests/{toA.Id}/accept", null);
+
+        Assert.Equal(HttpStatusCode.NoContent, second.StatusCode);
+        Assert.Empty((await List(a)).Incoming);
+        Assert.Empty((await List(a)).Outgoing);
+        Assert.Single((await List(a)).Friends);
     }
 
     [Fact]

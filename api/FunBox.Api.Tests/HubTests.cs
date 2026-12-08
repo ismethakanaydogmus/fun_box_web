@@ -42,6 +42,40 @@ public class HubTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task CreatingNewRoom_UpdatesOldRoomForOthers()
+    {
+        var (h, a) = (await NewUser(), await NewUser());
+        var code = await CreateRoom(h.Token);
+        await using var ch = await HubClient.ConnectAsync(api, h.Token);
+        await using var ca = await HubClient.ConnectAsync(api, a.Token);
+        await ch.Invoke<string>("JoinRoom", code);
+        await ca.Invoke<string>("JoinRoom", code);
+
+        await CreateRoom(h.Token);
+
+        var view = await HubClient.WaitFor(() => ca.Rooms.LastOrDefault(r => r.Code == code && r.Players.Count == 1));
+        Assert.True(view.Players.Single().IsHost);
+        Assert.Equal(a.User.Id, view.Players.Single().User.Id);
+    }
+
+    [Fact]
+    public async Task RoomState_VersionsIncrease()
+    {
+        var (h, a) = (await NewUser(), await NewUser());
+        var code = await CreateRoom(h.Token);
+        await using var ch = await HubClient.ConnectAsync(api, h.Token);
+        await using var ca = await HubClient.ConnectAsync(api, a.Token);
+        await ch.Invoke<string>("JoinRoom", code);
+        await ca.Invoke<string>("JoinRoom", code);
+        await HubClient.WaitFor(() => ch.Rooms.LastOrDefault(r => r.Players.Count == 2));
+
+        var versions = ch.Rooms.Select(r => r.Version).ToList();
+        Assert.True(versions.Count >= 2);
+        Assert.Equal(versions.Distinct().Count(), versions.Count);
+        Assert.True(versions.Max() > 0);
+    }
+
+    [Fact]
     public async Task JoinRoom_UnknownCode_NotFound()
     {
         var u = await NewUser();

@@ -12,7 +12,11 @@ public interface IGameModule
     IGameSession Start(Room room, JsonElement settings);
 }
 
-/// <summary>A running game. All calls happen while holding <see cref="Room.Gate"/>.</summary>
+/// <summary>
+/// A running game. All calls happen while holding <see cref="Room.Gate"/>.
+/// Never call <c>RoomManager</c> or <c>RoomBroadcaster</c> from a session: both take the same gate and would deadlock.
+/// The hub broadcasts after every call; timers that change state must go through the hub's path, not the session.
+/// </summary>
 public interface IGameSession
 {
     /// <summary>What this user may see. Never include data the user must not see (e.g. hidden Tabu words).</summary>

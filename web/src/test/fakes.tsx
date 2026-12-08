@@ -35,6 +35,7 @@ export function roomView(code: string, players: { u: UserDto; host?: boolean; co
     selectedGame: null,
     phase: 'lobby',
     game: null,
+    version: 1,
   }
 }
 
