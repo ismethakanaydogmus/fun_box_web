@@ -25,6 +25,7 @@ public sealed partial class TombalaSession(Func<Guid> hostId, Func<Guid, UserDto
 
     public Task<string?> HandleAsync(Guid userId, string action, JsonElement payload)
     {
+        if (IsFinished) return Task.FromResult<string?>("Oyun bitti.");
         if (member(userId) is not { } user) return Task.FromResult<string?>("Odada değilsin.");
         _profiles[userId] = user;
         var error = action switch
