@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/fraunces';
+@import '@fontsource-variable/inter';
+
+@theme {
+  --color-paper: #f4ecdc;
+  --color-paper-dot: #e6dbc4;
+  --color-card: #fffaf0;
+  --color-ink: #2a2118;
+  --color-ink-soft: #6b5d4f;
+  --color-brick: #b8432f;
+  --color-felt: #1f5c45;
+  --color-mustard: #d9a441;
+  --color-plum: #6d3b5e;
+  --color-sea: #2d5f7a;
+  --color-olive: #5f6b2d;
+
+  --font-display: 'Fraunces Variable', Georgia, serif;
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+
+  --text-xs: 0.8125rem;
+  --text-base: 1rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.5625rem;
+  --text-2xl: 1.9375rem;
+  --text-3xl: 2.4375rem;
+  --text-4xl: 3.0625rem;
+
+  --radius-piece: 12px;
+  --radius-button: 10px;
+
+  --shadow-piece: 4px 4px 0 var(--color-ink);
+  --shadow-pressed: 1px 1px 0 var(--color-ink);
+
+  --ease-snap: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  html {
+    color: var(--color-ink);
+    background-color: var(--color-paper);
+    background-image: radial-gradient(var(--color-paper-dot) 1px, transparent 1px);
+    background-size: 10px 10px;
+    font-family: var(--font-sans);
+    -webkit-tap-highlight-color: transparent;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    line-height: 1.1;
+    font-variation-settings: 'opsz' 96;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-felt);
+    outline-offset: 3px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility piece {
+  border: 2px solid var(--color-ink);
+  border-radius: var(--radius-piece);
+  background-color: var(--color-card);
+  box-shadow: var(--shadow-piece);
+}
+
+@utility press {
+  transition:
+    transform 120ms var(--ease-snap),
+    box-shadow 120ms var(--ease-snap);
+  &:active:not(:disabled) {
+    transform: translate(3px, 3px);
+    box-shadow: var(--shadow-pressed);
+  }
+}
+
+@keyframes deal-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) rotate(-1.5deg);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@utility deal-in {
+  animation: deal-in 320ms var(--ease-snap) both;
+}
