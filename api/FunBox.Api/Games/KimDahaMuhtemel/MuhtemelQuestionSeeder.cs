@@ -9,7 +9,10 @@ public sealed record MuhtemelQuestionSeed(string Category, string Text);
 
 public static class MuhtemelQuestionSeeder
 {
-    /// <summary>Adds new questions and updates changed categories, matched by text. Never deletes (seen records point at questions).</summary>
+    /// <summary>
+    /// Makes the table match the file, matched by text: adds new questions, updates changed categories and removes questions
+    /// the file no longer has (a reworded question is a new one; their seen records go with them).
+    /// </summary>
     public static async Task SeedAsync(AppDbContext db, string jsonPath)
     {
         var seeds = JsonSerializer.Deserialize<List<MuhtemelQuestionSeed>>(await File.ReadAllTextAsync(jsonPath), JsonSerializerOptions.Web)!;
@@ -26,6 +29,11 @@ public static class MuhtemelQuestionSeeder
                 db.MuhtemelQuestions.Add(added);
                 existing[s.Text] = added;
             }
+        }
+        if (seeds.Count > 0)
+        {
+            var keep = seeds.Select(s => s.Text).ToHashSet();
+            db.MuhtemelQuestions.RemoveRange(existing.Values.Where(q => !keep.Contains(q.Text)));
         }
         await db.SaveChangesAsync();
     }

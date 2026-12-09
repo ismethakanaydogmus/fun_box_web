@@ -62,7 +62,7 @@ public sealed class MuhtemelSession(
             "settings" => ChangeSettings(payload),
             "begin" => await Begin(),
             "vote" => Vote(userId, payload),
-            "next" => await Next(),
+            "next" => await Next(payload),
             _ => "Bilinmeyen işlem.",
         };
     }
@@ -82,6 +82,7 @@ public sealed class MuhtemelSession(
         MuhtemelQuestionDto? first;
         try { first = await questions.DrawAsync(present.Select(p => p.User.Id).ToList(), _usedQuestions); }
         catch (Exception) { return DrawFailed; }
+        if (first is null) return "Soru bulunamadı.";
 
         foreach (var p in present)
         {
@@ -91,8 +92,7 @@ public sealed class MuhtemelSession(
             _received[p.User.Id] = 0;
         }
         remember(_settings);
-        if (first is null) Stage = "finished";
-        else StartRound(first);
+        StartRound(first);
         return null;
     }
 
@@ -120,8 +120,10 @@ public sealed class MuhtemelSession(
         return null;
     }
 
-    private async Task<string?> Next()
+    /// <summary>Moves on from the result of the round it names; a late repeat for an earlier round is ignored.</summary>
+    private async Task<string?> Next(JsonElement p)
     {
+        if (IntProp(p, "round") != _round) return null;
         if (Stage != "result") return "Şu an sonraki soru yok.";
         if (_round >= _settings.Questions)
         {

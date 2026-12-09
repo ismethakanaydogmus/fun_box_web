@@ -110,11 +110,16 @@ export function MuhtemelResult({ view }: { view: MuhtemelView }) {
       <section className="flex flex-col gap-2">
         {!finished && <h3 className="font-semibold">Sıralama</h3>}
         <ol aria-label="Sıralama" className="flex flex-col gap-2">
-          {ranked.map((p, i) => {
+          {ranked.map((p) => {
             const won = finished && view.winners.includes(p.user.id)
+            const place = 1 + ranked.filter((o) => o.total > p.total).length
             return (
-              <li key={p.user.id} className={`piece flex items-center gap-3 p-3 ${won ? 'bg-mustard' : ''}`}>
-                <span className="w-6 text-center font-display text-xl font-black">{i + 1}</span>
+              <li
+                key={p.user.id}
+                aria-label={`${place}. ${p.user.username}, ${p.total} puan`}
+                className={`piece flex items-center gap-3 p-3 ${won ? 'bg-mustard' : ''}`}
+              >
+                <span className="w-6 text-center font-display text-xl font-black">{place}</span>
                 <span className="min-w-0 flex-1 truncate font-semibold">{p.user.username}</span>
                 <span className="w-12 text-right font-display text-2xl font-black tabular-nums">{p.total}</span>
               </li>
@@ -131,7 +136,7 @@ export function MuhtemelResult({ view }: { view: MuhtemelView }) {
           onClick={async () => {
             setBusy(true)
             try {
-              await (finished ? toLobby() : act('next'))
+              await (finished ? toLobby() : act('next', { round: view.round }))
             } finally {
               setBusy(false)
             }

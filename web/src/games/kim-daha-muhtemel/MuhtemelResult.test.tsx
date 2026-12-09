@@ -48,10 +48,21 @@ it('shows the standings', () => {
   expect(ranks[0]).toHaveTextContent('3')
 })
 
+it('equal totals share a place', () => {
+  show()
+  const ranks = within(screen.getByRole('list', { name: 'Sıralama' })).getAllByRole('listitem')
+  expect(ranks.map((r) => r.getAttribute('aria-label'))).toEqual([
+    '1. ayse, 3 puan',
+    '2. veli, 1 puan',
+    '2. ali, 1 puan',
+    '4. can, 0 puan',
+  ])
+})
+
 it('host moves to the next question; on the last one it says see results', async () => {
-  const rt = show(resultView({ isHost: true }))
+  const rt = show(resultView({ isHost: true, round: 3 }))
   await userEvent.click(screen.getByRole('button', { name: 'Sonraki soru' }))
-  expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'next', {})
+  expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'next', { round: 3 })
 })
 
 it('the last question button says see results', () => {

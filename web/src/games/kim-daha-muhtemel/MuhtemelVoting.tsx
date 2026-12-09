@@ -50,37 +50,35 @@ export function MuhtemelVoting({ view }: { view: MuhtemelView }) {
       </section>
 
       {view.isPlayer ? (
-        <>
-          <div className="grid grid-cols-2 gap-3">
-            {view.players.map((p) => {
-              const mine = p.user.id === user?.id
-              const on = picked === p.user.id
-              return (
-                <button
-                  key={p.user.id}
-                  type="button"
-                  aria-pressed={on}
-                  disabled={left === 0}
-                  aria-label={mine ? `${p.user.username} (sen)` : p.user.username}
-                  onClick={() => vote(p.user.id)}
-                  className={`piece press flex min-h-14 items-center gap-2 px-3 py-2 text-left font-semibold ${on ? 'bg-ink! text-card! disabled:opacity-100' : 'disabled:opacity-60'}`}
-                >
-                  <Avatar user={p.user} size={32} dim={!p.connected} />
-                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                    <span className="truncate">{p.user.username}</span>
-                    {mine && <span className={`text-xs font-normal ${on ? 'text-card' : 'text-ink-soft'}`}>Sen</span>}
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-          <p className="text-center text-sm text-ink-soft">
-            {view.voted.length}/{view.players.length} oy verdi
-          </p>
-        </>
+        <div className="grid grid-cols-2 gap-3">
+          {view.players.map((p) => {
+            const mine = p.user.id === user?.id
+            const on = picked === p.user.id
+            return (
+              <button
+                key={p.user.id}
+                type="button"
+                aria-pressed={on}
+                disabled={left === 0}
+                aria-label={mine ? `${p.user.username} (sen)` : p.user.username}
+                onClick={() => vote(p.user.id)}
+                className={`piece press flex min-h-14 items-center gap-2 px-3 py-2 text-left font-semibold ${on ? 'bg-ink! text-card! disabled:opacity-100' : 'disabled:opacity-60'}`}
+              >
+                <Avatar user={p.user} size={32} dim={!p.connected} />
+                <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                  <span className="truncate">{p.user.username}</span>
+                  {mine && <span className={`text-xs font-normal ${on ? 'text-card' : 'text-ink-soft'}`}>Sen</span>}
+                </span>
+              </button>
+            )
+          })}
+        </div>
       ) : (
         <p className="text-center text-ink-soft">Bu soruyu izliyorsun.</p>
       )}
+      <p className="text-center text-sm text-ink-soft">
+        {view.voted.length}/{view.players.length} oy verdi
+      </p>
     </div>
   )
 }
