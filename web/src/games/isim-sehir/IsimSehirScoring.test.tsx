@@ -74,3 +74,8 @@ it('a spectator only sees everyone', async () => {
   expect(await screen.findByRole('region', { name: 'Herkesin cevapları' })).toBeInTheDocument()
   expect(screen.queryByRole('region', { name: 'Senin cevapların' })).not.toBeInTheDocument()
 })
+
+it('scoring has no countdown', async () => {
+  await show()
+  expect(screen.queryByLabelText('Kalan süre')).not.toBeInTheDocument()
+})

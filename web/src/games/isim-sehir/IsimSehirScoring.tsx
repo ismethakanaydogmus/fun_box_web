@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useAuth } from '../../lib/auth'
 import { Button } from '../../ui/Button'
-import { useCountdown } from '../useCountdown'
 import { useGameAction } from '../useGameAction'
 import { useWakeLock } from '../useWakeLock'
 import { labelOf, type AnswerRow, type IsimSehirView } from './types'
@@ -15,7 +14,6 @@ const POINTS = [10, 5, 0]
 export function IsimSehirScoring({ view }: { view: IsimSehirView }) {
   const act = useGameAction()
   const { user } = useAuth()
-  const left = useCountdown(view.remainingMs, view)
   useWakeLock(true)
   const board = view.board ?? []
   const names = new Map(view.players.map((p) => [p.user.id, p.user.username]))
@@ -40,9 +38,6 @@ export function IsimSehirScoring({ view }: { view: IsimSehirView }) {
           {view.letter}
         </span>
         <h2 className="flex-1 text-xl font-bold">Puanlama</h2>
-        <span aria-label="Kalan süre" className="font-display text-2xl font-black tabular-nums">
-          {Math.ceil(left / 1000)}
-        </span>
       </header>
 
       {view.isPlayer && (
