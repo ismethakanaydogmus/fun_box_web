@@ -159,11 +159,28 @@ public sealed class MuhtemelSession(
         _result = Score();
     }
 
-    /// <summary>Counts the votes and gives points (filled in by the scoring rules).</summary>
+    /// <summary>
+    /// Counts the votes and gives points. Only votes from others count toward being "most likely": a vote for yourself never
+    /// lifts you. Everyone tied for the most votes from others gets 2; everyone who voted for one of them gets 1.
+    /// </summary>
     private MuhtemelRoundResult Score()
     {
-        var rows = _playing.Select(id => new VoteRow(id, _votes.TryGetValue(id, out var t) ? t : null, 0)).ToList();
-        return new MuhtemelRoundResult([], [], rows);
+        var received = _playing.ToDictionary(id => id, id => _votes.Count(v => v.Value == id && v.Key != id));
+        var max = received.Values.DefaultIfEmpty(0).Max();
+        var top = max == 0 ? [] : _playing.Where(id => received[id] == max).ToList();
+
+        _roundPoints = _playing.ToDictionary(id => id, id =>
+            (top.Contains(id) ? 2 : 0) + (_votes.TryGetValue(id, out var t) && top.Contains(t) ? 1 : 0));
+        foreach (var id in _playing)
+        {
+            _totals[id] += _roundPoints[id];
+            _received[id] += received[id];
+        }
+
+        var tally = _playing.Where(id => received[id] > 0).OrderByDescending(id => received[id])
+            .Select(id => new Tally(id, received[id])).ToList();
+        var rows = _playing.Select(id => new VoteRow(id, _votes.TryGetValue(id, out var t) ? t : null, _roundPoints[id])).ToList();
+        return new MuhtemelRoundResult(tally, top, rows);
     }
 
     public bool Tick()
@@ -193,9 +210,18 @@ public sealed class MuhtemelSession(
             finished ? MostLikelyList() : []);
     }
 
-    private List<Guid> Winners() => [];
+    private List<Guid> Winners()
+    {
+        if (_playing.Count == 0) return [];
+        var best = _playing.Max(id => _totals[id]);
+        return _playing.Where(id => _totals[id] == best).ToList();
+    }
 
-    private List<MostLikely> MostLikelyList() => [];
+    private List<MostLikely> MostLikelyList()
+    {
+        var best = _playing.Select(id => _received[id]).DefaultIfEmpty(0).Max();
+        return best == 0 ? [] : _playing.Where(id => _received[id] == best).Select(id => new MostLikely(id, best)).ToList();
+    }
 
     public void OnPlayerConnectionChanged(Guid userId, bool connected) { }
 
