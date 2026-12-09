@@ -10,14 +10,16 @@ public class MuhtemelTable
 {
     public List<MuhtemelPlayer> Players { get; } = [];
     public FakeTimeProvider Time { get; } = new(DateTimeOffset.Parse("2026-12-10T20:00:00Z"));
-    public FakeMuhtemelQuestions Questions { get; } = new();
+    public FakeMuhtemelQuestions Questions { get; }
     public UserDto Host { get; set; }
     public MuhtemelSettings? Remembered { get; private set; }
     public MuhtemelSession Session { get; }
 
     /// <param name="others">Players besides the host, named p1..pN.</param>
-    public MuhtemelTable(int others = 2, MuhtemelSettings? remembered = null)
+    /// <param name="questions">How many questions the pool holds.</param>
+    public MuhtemelTable(int others = 2, MuhtemelSettings? remembered = null, int questions = 100)
     {
+        Questions = new(questions);
         Host = Add("host");
         for (var i = 1; i <= others; i++) Add($"p{i}");
         Session = new MuhtemelSession(() => Host.Id, () => Players, Questions, Time, remembered, s => Remembered = s);
@@ -43,6 +45,9 @@ public class MuhtemelTable
         Session.HandleAsync(u.Id, action, JsonSerializer.SerializeToElement(payload ?? new { }));
 
     public Task<string?> Vote(UserDto voter, UserDto target) => Act(voter, "vote", new { round = V.Round, target = target.Id });
+
+    /// <summary>The host moves on from the result shown now.</summary>
+    public Task<string?> Next() => Act(Host, "next", new { round = V.Round });
 
     public MuhtemelView View(UserDto u) => (MuhtemelView)Session.ViewFor(u.Id)!;
 

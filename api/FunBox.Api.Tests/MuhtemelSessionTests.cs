@@ -178,13 +178,13 @@ public class MuhtemelSessionTests
     {
         var t = new MuhtemelTable();
         await t.Begin();
-        Assert.Equal("Şu an sonraki soru yok.", await t.Act(t.Host, "next"));
+        Assert.Equal("Şu an sonraki soru yok.", await t.Next());
         await t.Round((0, 1), (1, 0));
 
         var old = t.Host;
         t.Host = t[1];
         Assert.Equal("Bunu yalnızca oda sahibi yapabilir.", await t.Act(old, "next"));
-        Assert.Null(await t.Act(t.Host, "next"));
+        Assert.Null(await t.Next());
 
         var v = t.V;
         Assert.Equal("voting", v.Stage);
@@ -193,6 +193,45 @@ public class MuhtemelSessionTests
         Assert.Empty(v.Voted);
         Assert.Null(v.MyVote);
         Assert.Null(v.Result);
+    }
+
+    [Fact]
+    public async Task Next_ForAnEarlierRound_IsIgnored()
+    {
+        var t = new MuhtemelTable();
+        await t.Begin();
+        await t.Round();
+        Assert.Null(await t.Next());
+        await t.Round();
+
+        Assert.Null(await t.Act(t.Host, "next", new { round = 1 }));
+        Assert.Null(await t.Act(t.Host, "next"));
+        Assert.Equal("result", t.V.Stage);
+        Assert.Equal(2, t.V.Round);
+    }
+
+    [Fact]
+    public async Task Begin_WithAnEmptyPool_StaysInSetup()
+    {
+        var t = new MuhtemelTable(questions: 0);
+        Assert.Equal("Soru bulunamadı.", await t.Act(t.Host, "begin"));
+        Assert.Equal("setup", t.V.Stage);
+        Assert.False(t.Session.IsFinished);
+        Assert.False(t.V.IsPlayer);
+    }
+
+    [Fact]
+    public async Task MissingPayloads_AreRefused_NotThrown()
+    {
+        var t = new MuhtemelTable();
+        var none = System.Text.Json.JsonSerializer.SerializeToElement<object?>(null);
+        Assert.Equal("Soru sayısı 10, 15 ya da 20 olmalı.", await t.Session.HandleAsync(t.Host.Id, "settings", none));
+        await t.Begin();
+        Assert.Null(await t.Session.HandleAsync(t[1].Id, "vote", none));
+        Assert.Null(await t.Session.HandleAsync(t.Host.Id, "next", none));
+        Assert.Null(await t.Session.HandleAsync(t[1].Id, "vote", default));
+        Assert.Equal("voting", t.V.Stage);
+        Assert.Empty(t.V.Voted);
     }
 
     [Fact]
@@ -205,7 +244,7 @@ public class MuhtemelSessionTests
         {
             Assert.True(seen.Add(t.V.Question!));
             await t.Round();
-            Assert.Null(await t.Act(t.Host, "next"));
+            Assert.Null(await t.Next());
         }
         Assert.Equal(10, seen.Count);
     }
@@ -223,7 +262,7 @@ public class MuhtemelSessionTests
         await t.Begin();
         await t.Round();
         t.Questions.Fail = true;
-        Assert.Equal("Soru alınamadı, tekrar dene.", await t.Act(t.Host, "next"));
+        Assert.Equal("Soru alınamadı, tekrar dene.", await t.Next());
         Assert.Equal("result", t.V.Stage);
         Assert.Equal(1, t.V.Round);
     }
@@ -236,11 +275,11 @@ public class MuhtemelSessionTests
         for (var i = 0; i < 9; i++)
         {
             await t.Round();
-            Assert.Null(await t.Act(t.Host, "next"));
+            Assert.Null(await t.Next());
         }
         await t.Round();
         Assert.False(t.Session.IsFinished);
-        Assert.Null(await t.Act(t.Host, "next"));
+        Assert.Null(await t.Next());
         Assert.True(t.Session.IsFinished);
         Assert.Equal("finished", t.V.Stage);
         Assert.Equal(10, t.V.Round);

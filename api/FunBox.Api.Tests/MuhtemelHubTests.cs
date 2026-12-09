@@ -88,7 +88,7 @@ public class MuhtemelHubTests(ApiFactory api)
             Assert.Equal("ok", await Act(c[2], "vote", new { round, target = ids[1] }));
             var r = await HubClient.WaitFor(() => Mv(c[2].LastRoom) is { Stage: "result" } x && x.Round == round ? x : null);
             Assert.Equal([ids[1]], r.Result!.Top);
-            Assert.Equal("ok", await Act(c[0], "next"));
+            Assert.Equal("ok", await Act(c[0], "next", new { round }));
         }
 
         var end = await HubClient.WaitFor(() => Mv(c[1].LastRoom) is { Stage: "finished" } x ? x : null);

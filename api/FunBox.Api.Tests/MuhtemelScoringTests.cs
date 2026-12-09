@@ -24,6 +24,18 @@ public class MuhtemelScoringTests
     }
 
     [Fact]
+    public async Task ThreePlayers_AllPickTheSameOne_IncludingThemselves()
+    {
+        var t = new MuhtemelTable();
+        await t.Begin();
+        await t.Round((0, 0), (1, 0), (2, 0));
+
+        Assert.Equal([new Tally(t[0].Id, 2)], t.V.Result!.Tally);
+        Assert.Equal([t[0].Id], t.V.Result!.Top);
+        Assert.Equal([3, 1, 1], Enumerable.Range(0, 3).Select(i => Points(t, i)));
+    }
+
+    [Fact]
     public async Task SelfVotes_NeverCountTowardTop()
     {
         var t = new MuhtemelTable();
@@ -89,7 +101,7 @@ public class MuhtemelScoringTests
         var t = new MuhtemelTable();
         await t.Begin();
         await t.Round((1, 0), (2, 0), (0, 1));          // Ali +2, Berk +1, Can +1
-        Assert.Null(await t.Act(t.Host, "next"));
+        Assert.Null(await t.Next());
         Assert.All(t.V.Players, p => Assert.Equal(0, p.RoundPoints));
         await t.Round((0, 2), (1, 2), (2, 1));          // Can +2, Ali +1, Berk +1
 
@@ -105,11 +117,11 @@ public class MuhtemelScoringTests
         await t.Round((1, 0), (2, 0), (0, 0));          // Ali +3, Berk +1, Can +1; Ali received 2
         for (var i = 1; i < 10; i++)
         {
-            Assert.Null(await t.Act(t.Host, "next"));
+            Assert.Null(await t.Next());
             await t.Round((0, 1), (1, 0), (2, 2));      // Ali 1, Berk 1 from others → both top: Ali +3, Berk +3, Can 0
         }
         Assert.Empty(t.V.Winners);
-        Assert.Null(await t.Act(t.Host, "next"));
+        Assert.Null(await t.Next());
 
         Assert.Equal("finished", t.V.Stage);
         Assert.Equal([t[0].Id], t.V.Winners);           // Ali 30, Berk 28, Can 1
@@ -124,10 +136,10 @@ public class MuhtemelScoringTests
         await t.Begin(new { questions = 10, seconds = 10 });
         for (var i = 0; i < 10; i++)
         {
-            if (i > 0) Assert.Null(await t.Act(t.Host, "next"));
+            if (i > 0) Assert.Null(await t.Next());
             await t.Round((0, 0), (1, 1), (2, 2));
         }
-        Assert.Null(await t.Act(t.Host, "next"));
+        Assert.Null(await t.Next());
 
         Assert.Equal([t[0].Id, t[1].Id, t[2].Id], t.V.Winners);
     }
@@ -139,10 +151,10 @@ public class MuhtemelScoringTests
         await t.Begin();
         for (var i = 0; i < 10; i++)
         {
-            if (i > 0) Assert.Null(await t.Act(t.Host, "next"));
+            if (i > 0) Assert.Null(await t.Next());
             await t.Round((0, 0));
         }
-        Assert.Null(await t.Act(t.Host, "next"));
+        Assert.Null(await t.Next());
 
         Assert.Empty(t.V.MostLikely);
     }

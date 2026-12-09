@@ -29,7 +29,7 @@ public class MuhtemelQuestionSourceTests(ApiFactory api)
     });
 
     [Fact]
-    public async Task Seed_IsIdempotent_AndUpdatesCategory()
+    public async Task Seed_IsIdempotent_UpdatesCategory_AndDropsRemovedQuestions()
     {
         using var scope = api.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
@@ -49,8 +49,9 @@ public class MuhtemelQuestionSourceTests(ApiFactory api)
         await MuhtemelQuestionSeeder.SeedAsync(db, temp);
         db.ChangeTracker.Clear();
 
-        Assert.Equal(count + 1, await db.MuhtemelQuestions.CountAsync());
+        Assert.Equal(2, await db.MuhtemelQuestions.CountAsync());
         Assert.Equal("eglence", (await db.MuhtemelQuestions.SingleAsync(q => q.Id == first.Id)).Category);
+        Assert.True(await db.MuhtemelQuestions.AnyAsync(q => q.Text == "Kim deneme sorusuna cevap verir?"));
         await tx.RollbackAsync();
     }
 

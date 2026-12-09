@@ -76,6 +76,11 @@ it('a spectator sees the question without buttons', async () => {
   expect(screen.queryByRole('button', { name: 'ayse' })).not.toBeInTheDocument()
 })
 
+it('a spectator also sees how many voted', async () => {
+  render(renderWith(<MuhtemelVoting view={votingView({ isPlayer: false, voted: [host.id, ayse.id] })} />, { rt: fakeRealtime() }))
+  expect(await screen.findByText('2/4 oy verdi')).toBeInTheDocument()
+})
+
 it('a refused vote rolls back to the server vote', async () => {
   const rt = fakeRealtime({ invoke: vi.fn().mockResolvedValue('Süre doldu.') as ReturnType<typeof fakeRealtime>['invoke'] })
   await show(votingView({ myVote: can.id }), rt)
