@@ -52,4 +52,11 @@ public class TabuCardPoolTests
         Assert.Equal(c.Word.Trim(), c.Word);
         Assert.All(c.Forbidden, f => Assert.Equal(f.Trim(), f));
     });
+
+    [Fact]
+    public void Pool_HasAtLeast1900Cards() => Assert.True(Cards.Count >= 1900, $"{Cards.Count} kart var");
+
+    [Fact]
+    public void EveryCategory_HasAFairShare() => Assert.All(Categories, cat =>
+        Assert.True(Cards.Count(c => c.Category == cat) >= 100, $"{cat}: {Cards.Count(c => c.Category == cat)}"));
 }
