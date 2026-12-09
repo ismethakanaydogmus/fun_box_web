@@ -46,7 +46,7 @@ Oyuncular, başlatma anında odada bağlı olanlardır. Sonradan gelen ya da o a
    - **Üst bölüm:** Başkalarından oy alan kişiler, oy sayısına göre çubuklarla sıralanır. En çok seçilen(ler) öne çıkar.
    - **Alt bölüm:** "Kim kime" listesi. Her satırda bir oyuncu, verdiği oy ve kazandığı puan (+2, +1) yer alır. Kendine oy verenler "kendine" diye işaretlenir. Oy vermeyenler "oy vermedi" diye görünür.
    - Genel sıralama küçük bir özet olarak sonuç ekranında görünür.
-   - "Sonraki soru"ya oda sahibi basar, böylece herkes sonucu konuşabilir. *(benim kararım; İsim Şehir'deki gibi)*
+   - Sonuç ekranı kendiliğinden geçmez; süre sınırı yoktur. Herkes sonucu görüp konuşurken ekran bekler. Bir sonraki soruya yalnızca oda sahibi "Sonraki soru" düğmesine basarak geçer. Son soruda bu düğmenin adı "Sonuçları gör" olur. *(kullanıcı)*
 4. **Bitiş:** Son sorudan sonra sıralama ve kazanan gösterilir. Eşitlikte birden çok kazanan olur. Ek olarak oyun boyunca en çok seçilen kişi "Oyunun en muhtemeli" olarak gösterilir. *(benim kararım)* Oda sahibi lobiye döndürür.
 
 ## 5. Puanlama
