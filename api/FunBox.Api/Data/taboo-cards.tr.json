@@ -1,0 +1,62 @@
+[
+  { "category": "ev", "word": "Buzdolabı", "forbidden": ["Soğuk", "Mutfak", "Yiyecek", "Dondurucu", "Saklamak"] },
+  { "category": "ev", "word": "Yastık", "forbidden": ["Uyku", "Yatak", "Baş", "Kılıf", "Yumuşak"] },
+  { "category": "ev", "word": "Şemsiye", "forbidden": ["Yağmur", "Islanmak", "Açmak", "Güneş", "Sap"] },
+  { "category": "ev", "word": "Ayna", "forbidden": ["Yansıma", "Bakmak", "Cam", "Görüntü", "Yüz"] },
+  { "category": "ev", "word": "Çamaşır makinesi", "forbidden": ["Yıkamak", "Kirli", "Deterjan", "Elbise", "Sıkma"] },
+
+  { "category": "yemek", "word": "Mantı", "forbidden": ["Hamur", "Yoğurt", "Kayseri", "Kıyma", "Sarımsak"] },
+  { "category": "yemek", "word": "Simit", "forbidden": ["Susam", "Halka", "Fırın", "Çay", "Kahvaltı"] },
+  { "category": "yemek", "word": "Çay", "forbidden": ["Demlik", "Bardak", "Şeker", "Rize", "Sıcak"] },
+  { "category": "yemek", "word": "Dondurma", "forbidden": ["Soğuk", "Külah", "Yaz", "Tatlı", "Çikolata"] },
+  { "category": "yemek", "word": "Menemen", "forbidden": ["Yumurta", "Domates", "Biber", "Kahvaltı", "Tava"] },
+
+  { "category": "meslek", "word": "Diş hekimi", "forbidden": ["Ağız", "Dolgu", "Çürük", "Doktor", "Muayene"] },
+  { "category": "meslek", "word": "Garson", "forbidden": ["Restoran", "Sipariş", "Bahşiş", "Tepsi", "Masa"] },
+  { "category": "meslek", "word": "Berber", "forbidden": ["Saç", "Tıraş", "Makas", "Sakal", "Kesmek"] },
+  { "category": "meslek", "word": "İtfaiyeci", "forbidden": ["Yangın", "Söndürmek", "Hortum", "Ateş", "Su"] },
+  { "category": "meslek", "word": "Pilot", "forbidden": ["Uçak", "Uçmak", "Kokpit", "Kaptan", "Havalimanı"] },
+
+  { "category": "yer", "word": "Kütüphane", "forbidden": ["Kitap", "Okumak", "Sessiz", "Ödünç", "Raf"] },
+  { "category": "yer", "word": "Hastane", "forbidden": ["Doktor", "Hemşire", "Ameliyat", "Acil", "Ambulans"] },
+  { "category": "yer", "word": "Plaj", "forbidden": ["Deniz", "Kum", "Güneş", "Havlu", "Yüzmek"] },
+  { "category": "yer", "word": "Semt pazarı", "forbidden": ["Sebze", "Meyve", "Tezgâh", "Satıcı", "Alışveriş"] },
+
+  { "category": "doga", "word": "Zürafa", "forbidden": ["Boyun", "Uzun", "Afrika", "Benek", "Hayvan"] },
+  { "category": "doga", "word": "Penguen", "forbidden": ["Kutup", "Buz", "Kuş", "Uçamaz", "Soğuk"] },
+  { "category": "doga", "word": "Gökkuşağı", "forbidden": ["Renk", "Yağmur", "Güneş", "Yedi", "Bulut"] },
+  { "category": "doga", "word": "Arı", "forbidden": ["Bal", "Sokmak", "Kovan", "Çiçek", "Vızıldamak"] },
+  { "category": "doga", "word": "Volkan", "forbidden": ["Lav", "Patlamak", "Dağ", "Yanardağ", "Kül"] },
+
+  { "category": "spor", "word": "Penaltı", "forbidden": ["Futbol", "Kale", "Gol", "Kaleci", "Atış"] },
+  { "category": "spor", "word": "Basketbol", "forbidden": ["Pota", "Top", "Smaç", "Üçlük", "Ribaund"] },
+  { "category": "spor", "word": "Satranç", "forbidden": ["Şah", "Vezir", "Tahta", "Hamle", "Piyon"] },
+  { "category": "spor", "word": "Maraton", "forbidden": ["Koşmak", "Uzun", "Kilometre", "Yarış", "Dayanıklılık"] },
+
+  { "category": "ulasim", "word": "Vapur", "forbidden": ["Deniz", "Martı", "İskele", "Gemi", "Karşıya geçmek"] },
+  { "category": "ulasim", "word": "Metrobüs", "forbidden": ["Otobüs", "Kalabalık", "Durak", "İstanbul", "Hat"] },
+  { "category": "ulasim", "word": "Trafik ışığı", "forbidden": ["Kırmızı", "Yeşil", "Sarı", "Durmak", "Kavşak"] },
+  { "category": "ulasim", "word": "Bisiklet", "forbidden": ["Pedal", "Tekerlek", "Zincir", "Sürmek", "Kask"] },
+
+  { "category": "kavram", "word": "Kıskançlık", "forbidden": ["Sevgili", "Başkası", "İstemek", "Haset", "Duygu"] },
+  { "category": "kavram", "word": "Özlem", "forbidden": ["Hasret", "Uzak", "Sevmek", "Yokluk", "Hatırlamak"] },
+  { "category": "kavram", "word": "Utanç", "forbidden": ["Kızarmak", "Mahcup", "Rezil", "Yüz", "Saklanmak"] },
+  { "category": "kavram", "word": "Sabır", "forbidden": ["Beklemek", "Acele", "Sakin", "Dayanmak", "Zaman"] },
+  { "category": "kavram", "word": "Tesadüf", "forbidden": ["Şans", "Rastlantı", "Beklenmedik", "Aynı anda", "Plan"] },
+
+  { "category": "okul-is", "word": "Karne", "forbidden": ["Not", "Okul", "Dönem", "Öğretmen", "Takdir"] },
+  { "category": "okul-is", "word": "Teneffüs", "forbidden": ["Ders", "Zil", "Ara", "Bahçe", "Okul"] },
+  { "category": "okul-is", "word": "Toplantı", "forbidden": ["İş", "Masa", "Sunum", "Patron", "Gündem"] },
+  { "category": "okul-is", "word": "Maaş", "forbidden": ["Para", "Ay", "Çalışmak", "İş", "Zam"] },
+
+  { "category": "eglence", "word": "Karaoke", "forbidden": ["Şarkı", "Mikrofon", "Söylemek", "Ekran", "Eğlence"] },
+  { "category": "eglence", "word": "Saklambaç", "forbidden": ["Oyun", "Ebe", "Saymak", "Bulmak", "Çocuk"] },
+  { "category": "eglence", "word": "Düğün", "forbidden": ["Gelin", "Damat", "Nikâh", "Halay", "Takı"] },
+  { "category": "eglence", "word": "Sinema", "forbidden": ["Film", "Perde", "Mısır", "Bilet", "Salon"] },
+
+  { "category": "deyim", "word": "Eli açık", "forbidden": ["Cömert", "Para", "Vermek", "Cimri", "Bonkör"] },
+  { "category": "deyim", "word": "Göz göre göre", "forbidden": ["Bile bile", "Açıkça", "Fark etmek", "Önünde", "Kasten"] },
+  { "category": "deyim", "word": "Ağzı kulaklarında", "forbidden": ["Mutlu", "Gülmek", "Sevinç", "Neşe", "Sırıtmak"] },
+  { "category": "deyim", "word": "Abur cubur", "forbidden": ["Cips", "Atıştırmak", "Sağlıksız", "Yemek", "Çikolata"] },
+  { "category": "deyim", "word": "Kulak misafiri", "forbidden": ["Duymak", "Dinlemek", "Gizlice", "Konuşma", "Kapı"] }
+]
