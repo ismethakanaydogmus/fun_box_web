@@ -41,12 +41,11 @@ public sealed partial class TombalaSession
         var now = time.GetUtcNow();
         if (_lastDrawAt is { } last && now - last < DrawCooldown) return "Herkes işaretlesin, biraz bekle.";
         if (BlockedUntil(now) > now) return "Biri çinko yapmak üzere, biraz bekle.";
-        if (TombalaWon)
+        if (TombalaWon || _drawn.Count == _order.Length)
         {
-            IsFinished = true; // the interval Tombala was won in is now closed
+            IsFinished = true; // the last interval is closed: Tombala was won, or no numbers are left
             return null;
         }
-        if (_drawn.Count == _order.Length) return "Tüm sayılar çekildi.";
         var n = _order[_drawn.Count];
         _drawn.Add(n);
         _drawnSet.Add(n);

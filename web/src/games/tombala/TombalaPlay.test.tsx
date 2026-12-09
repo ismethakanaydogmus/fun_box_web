@@ -81,4 +81,10 @@ describe('TombalaPlay', () => {
     show(drawingView({ tombalaWon: true, drawCooldownMs: 2000 }, { isHost: true }))
     expect(screen.getByRole('button', { name: /Sonuçları göster/ })).toBeDisabled()
   })
+
+  it('offers the results once all 90 numbers are out', () => {
+    show(drawingView({ drawn: Array.from({ length: 90 }, (_, i) => i + 1), drawCooldownMs: 0 }, { isHost: true }))
+
+    expect(screen.getByRole('button', { name: 'Sonuçları göster' })).toBeEnabled()
+  })
 })

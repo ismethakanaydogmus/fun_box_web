@@ -108,15 +108,18 @@ public class TombalaDrawingTests
     }
 
     [Fact]
-    public async Task Draw_AllNumbersDrawn_ReturnsMessage()
+    public async Task Draw_AfterAllNumbers_NextDrawShowsResults()
     {
         var g = await Started();
         await g.Begin();
         await g.Draw(90);
 
-        g.T.Time.Advance(TimeSpan.FromSeconds(3));
-        Assert.Equal("Tüm sayılar çekildi.", await g.T.Act(g.T.Host, "draw"));
+        Assert.Equal("Herkes işaretlesin, biraz bekle.", await g.T.Act(g.T.Host, "draw"));
         Assert.False(g.T.Session.IsFinished);
+
+        g.T.Time.Advance(TimeSpan.FromSeconds(3));
+        Assert.Null(await g.T.Act(g.T.Host, "draw"));
+        Assert.True(g.T.Session.IsFinished);
     }
 
     [Fact]

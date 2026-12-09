@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react'
-import { useRealtime } from '../../lib/realtime'
 import { Button } from '../../ui/Button'
 import { Sheet } from '../../ui/Sheet'
 import { useToast } from '../../ui/Toast'
@@ -31,10 +30,8 @@ function useCountdown(ms: number, stamp: unknown) {
 export function TombalaPlay({ view }: { view: TombalaView }) {
   const d = view.drawing!
   const act = useGameAction()
-  const { invoke } = useRealtime()
   const toast = useToast()
   const [showDrawn, setShowDrawn] = useState(false)
-  const [confirmEnd, setConfirmEnd] = useState(false)
   const last = d.drawn.at(-1)
   const cooldown = useCountdown(d.drawCooldownMs, d)
   const blocked = useCountdown(d.drawBlockedMs, d)
@@ -49,14 +46,8 @@ export function TombalaPlay({ view }: { view: TombalaView }) {
     seenWinners.current = d.winners.length
   }, [d.winners, toast])
 
-  async function endGame() {
-    setConfirmEnd(false)
-    const result = await invoke<string>('EndGame').catch((e: Error) => e.message)
-    if (result !== 'ok') toast(result, 'error')
-  }
-
-  // After Tombala the host's next press ends the game, under the same waits as a draw.
-  const idle = d.tombalaWon ? 'Sonuçları göster' : 'Sayı çek'
+  // After Tombala, or once all 90 are out, the host's next press ends the game, under the same waits as a draw.
+  const idle = d.tombalaWon || d.drawn.length === 90 ? 'Sonuçları göster' : 'Sayı çek'
   const drawLabel =
     blocked > 0
       ? `Çinko bekleniyor (${Math.ceil(blocked / 1000)})`
@@ -116,12 +107,6 @@ export function TombalaPlay({ view }: { view: TombalaView }) {
         <p className="text-ink-soft">Bu elde kartın yok, izliyorsun.</p>
       )}
 
-      {view.isHost && (
-        <button type="button" className="self-center text-sm text-ink-soft underline underline-offset-2" onClick={() => setConfirmEnd(true)}>
-          Oyunu bitir
-        </button>
-      )}
-
       {d.claimable.length > 0 && (
         <div className="fixed inset-x-0 bottom-0 z-30 mx-auto max-w-md px-5 pb-4">
           <Button variant="danger" className="deal-in min-h-16 w-full text-2xl" onClick={() => act('claim')}>
@@ -144,15 +129,6 @@ export function TombalaPlay({ view }: { view: TombalaView }) {
               </span>
             ))}
           </div>
-        </Sheet>
-      )}
-
-      {confirmEnd && (
-        <Sheet title="Oyunu bitir" onClose={() => setConfirmEnd(false)}>
-          <p>Oyun herkes için biter ve lobiye dönülür.</p>
-          <Button variant="danger" onClick={endGame}>
-            Evet, bitir
-          </Button>
         </Sheet>
       )}
     </div>

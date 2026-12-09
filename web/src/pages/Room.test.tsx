@@ -65,4 +65,31 @@ describe('Room', () => {
     expect(await screen.findByRole('button', { name: 'Kart al' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Oyun' })).not.toBeInTheDocument()
   })
+
+  it('lets a player leave the room during a game', async () => {
+    const view = {
+      ...roomView('48213907', [{ u: host, host: true }, { u: me }]),
+      selectedGame: 'tombala',
+      phase: 'playing' as const,
+      game: setupView({ isHost: false }),
+    }
+    const rt = fakeRealtime({ room: view })
+    render(renderWith(<Room />, { rt, path: '/oda/48213907', route: '/oda/:code' }))
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Odadan çık' }))
+
+    expect(rt.invoke).toHaveBeenCalledWith('LeaveRoom')
+    expect(screen.queryByRole('button', { name: 'Oyunu bitir' })).not.toBeInTheDocument()
+  })
+
+  it('lets the host end the game before the drawing starts', async () => {
+    const view = { ...roomView('48213907', [{ u: me, host: true }]), selectedGame: 'tombala', phase: 'playing' as const, game: setupView() }
+    const rt = fakeRealtime({ room: view })
+    render(renderWith(<Room />, { rt, path: '/oda/48213907', route: '/oda/:code' }))
+
+    await userEvent.click(await screen.findByRole('button', { name: 'Oyunu bitir' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Evet, bitir' }))
+
+    expect(rt.invoke).toHaveBeenCalledWith('EndGame')
+  })
 })

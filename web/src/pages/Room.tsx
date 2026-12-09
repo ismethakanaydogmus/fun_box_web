@@ -8,6 +8,7 @@ import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { InviteSheet } from '../ui/InviteSheet'
 import { PlayerSheet } from '../ui/PlayerSheet'
+import { Sheet } from '../ui/Sheet'
 import { Shell } from '../ui/Shell'
 import { useToast } from '../ui/Toast'
 
@@ -60,6 +61,7 @@ export default function Room() {
   const [join, setJoin] = useState<JoinState>('joining')
   const [inviting, setInviting] = useState(false)
   const [selected, setSelected] = useState<UserDto | null>(null)
+  const [confirmEnd, setConfirmEnd] = useState(false)
 
   useEffect(() => {
     if (status !== 'connected') return
@@ -96,6 +98,12 @@ export default function Room() {
     if (result !== 'ok') toast(result, 'error')
   }
 
+  async function endGame() {
+    setConfirmEnd(false)
+    const result = await invoke<string>('EndGame').catch((e: Error) => e.message)
+    if (result !== 'ok') toast(result, 'error')
+  }
+
   if (view && view.phase !== 'lobby' && view.selectedGame && GAME_SCREENS[view.selectedGame])
     return (
       <Shell>
@@ -103,6 +111,25 @@ export default function Room() {
           Oda {code.slice(0, 4)} {code.slice(4)}, {view.players.length} kişi
         </p>
         {GAME_SCREENS[view.selectedGame](view)}
+        {/* Room controls stay available in every game and every stage of it. */}
+        <div className="mt-auto flex justify-center gap-6 text-sm text-ink-soft">
+          {me?.isHost && view.phase === 'playing' && (
+            <button type="button" className="underline underline-offset-2" onClick={() => setConfirmEnd(true)}>
+              Oyunu bitir
+            </button>
+          )}
+          <button type="button" className="underline underline-offset-2" onClick={leave}>
+            Odadan çık
+          </button>
+        </div>
+        {confirmEnd && (
+          <Sheet title="Oyunu bitir" onClose={() => setConfirmEnd(false)}>
+            <p>Oyun herkes için biter ve lobiye dönülür.</p>
+            <Button variant="danger" onClick={endGame}>
+              Evet, bitir
+            </Button>
+          </Sheet>
+        )}
       </Shell>
     )
 
