@@ -8,7 +8,7 @@ afterEach(() => vi.unstubAllGlobals())
 
 it('shows a pending request as pending, not as friends', async () => {
   vi.stubGlobal('fetch', vi.fn(async (url: string, init?: RequestInit) => {
-    if (url.endsWith('/api/me')) return Response.json(user('ali', 4821))
+    if (url.endsWith('/api/auth/refresh')) return Response.json({ token: 't', user: user('ali', 4821) })
     if (url.endsWith('/api/friends')) return Response.json({ friends: [], incoming: [], outgoing: [] })
     if (init?.method === 'POST') return Response.json({ result: 'AlreadyPending' })
     return Response.json({ error: 'unexpected' }, { status: 500 })

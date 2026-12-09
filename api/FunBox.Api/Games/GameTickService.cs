@@ -13,13 +13,16 @@ public class GameTickService(RoomManager rooms, RoomBroadcaster broadcaster, Tim
         using var timer = new PeriodicTimer(Interval, time);
         while (await timer.WaitForNextTickAsync(stoppingToken))
         {
-            try
+            foreach (var room in rooms.TickGames())
             {
-                foreach (var room in rooms.TickGames()) await broadcaster.BroadcastAsync(room);
-            }
-            catch (Exception e)
-            {
-                log.LogError(e, "Oyun saati başarısız oldu.");
+                try
+                {
+                    await broadcaster.BroadcastAsync(room);
+                }
+                catch (Exception e)
+                {
+                    log.LogError(e, "Oda {Code} yayını başarısız oldu.", room.Code);
+                }
             }
         }
     }

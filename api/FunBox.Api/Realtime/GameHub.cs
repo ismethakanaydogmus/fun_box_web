@@ -15,6 +15,7 @@ public class GameHub(
     RoomBroadcaster broadcaster,
     InviteStore invites,
     FriendService friends,
+    JoinAttempts joinAttempts,
     AppDbContext db) : Hub
 {
     private Guid Me => Context.User!.UserId();
@@ -41,9 +42,11 @@ public class GameHub(
         await NotifyFriendsAsync(Me);
     }
 
-    /// <returns>"ok" | "notFound" | "full"</returns>
-    public async Task<string> JoinRoom(string code)
+    /// <returns>"ok" | "notFound" | "full" | "tooMany"</returns>
+    public async Task<string> JoinRoom(string? code)
     {
+        if (!joinAttempts.TryTake(Me)) return "tooMany";
+        if (code is not { Length: 8 } || !code.All(char.IsAsciiDigit)) return "notFound";
         var user = await db.Users.FindAsync(Me);
         if (user is null) return "notFound";
 
@@ -65,7 +68,7 @@ public class GameHub(
         await NotifyFriendsAsync(Me);
     }
 
-    public async Task<bool> SelectGame(string key)
+    public async Task<bool> SelectGame(string? key)
     {
         if (CurrentRoom() is not { } room || !rooms.SelectGame(room.Code, Me, key)) return false;
         await broadcaster.BroadcastAsync(room);

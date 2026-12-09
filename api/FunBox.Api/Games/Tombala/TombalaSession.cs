@@ -97,5 +97,5 @@ public sealed partial class TombalaSession(Func<Guid> hostId, Func<Guid, UserDto
     }
 
     private static int? IntProp(JsonElement payload, string name) =>
-        payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty(name, out var p) && p.TryGetInt32(out var v) ? v : null;
+        payload.ValueKind == JsonValueKind.Object && payload.TryGetProperty(name, out var p) && p.ValueKind == JsonValueKind.Number && p.TryGetInt32(out var v) ? v : null;
 }

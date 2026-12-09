@@ -31,24 +31,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return () => setUnauthorizedHandler(null)
   }, [logout])
 
-  useEffect(() => {
-    if (!token || user) return
-    let cancelled = false
-    apiFetch<UserDto>('/api/me')
-      .then((u) => !cancelled && setUser(u))
-      .catch(() => {})
-      .finally(() => !cancelled && setLoading(false))
-    return () => {
-      cancelled = true
-    }
-  }, [token, user])
-
   const accept = useCallback((res: AuthResponse) => {
     localStorage.setItem(TOKEN_KEY, res.token)
     setToken(res.token)
     setUser(res.user)
     setLoading(false)
   }, [])
+
+  // On start, trade the stored token for a fresh one: tokens last a week, so regular visitors stay signed in.
+  useEffect(() => {
+    if (!token || user) return
+    let cancelled = false
+    apiFetch<AuthResponse>('/api/auth/refresh', { method: 'POST' })
+      .then((res) => !cancelled && accept(res))
+      .catch(() => {})
+      .finally(() => !cancelled && setLoading(false))
+    return () => {
+      cancelled = true
+    }
+  }, [token, user, accept])
 
   const value = useMemo<AuthState>(
     () => ({

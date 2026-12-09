@@ -15,8 +15,9 @@ public record SweepResult(List<Room> Changed, List<ClosedRoom> Closed);
 /// In-memory rooms. Every mutation of a room happens under its <see cref="Room.Gate"/>;
 /// no method holds two rooms' gates at once.
 /// </summary>
-public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
+public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules, ILogger<RoomManager>? logger = null)
 {
+    private readonly ILogger log = logger ?? (ILogger)Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
     public const int Capacity = 20;
     public static readonly TimeSpan SeatHold = TimeSpan.FromMinutes(2);
     public static readonly TimeSpan EmptyRoomTtl = TimeSpan.FromMinutes(5);
@@ -118,9 +119,9 @@ public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
 
     private object UserLock(Guid userId) => _userLocks.GetOrAdd(userId, _ => new object());
 
-    public bool SelectGame(string code, Guid byUserId, string gameKey)
+    public bool SelectGame(string code, Guid byUserId, string? gameKey)
     {
-        if (!_rooms.TryGetValue(code, out var room)) return false;
+        if (gameKey is null || !_rooms.TryGetValue(code, out var room)) return false;
         return Locked(room, () =>
         {
             if (room.HostId != byUserId || room.Session is not null || !_modules.ContainsKey(gameKey)) return false;
@@ -163,9 +164,26 @@ public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
         });
     }
 
-    /// <summary>Lets every running game move on with time; returns the rooms whose game changed and must be broadcast.</summary>
-    public List<Room> TickGames() =>
-        _rooms.Values.Where(room => Locked(room, () => room.Session is { IsFinished: false } s && s.Tick())).ToList();
+    /// <summary>Lets every running game move on with time; returns the rooms whose game changed and must be broadcast.
+    /// A room that is busy (e.g. a turn action waiting on the database) is skipped and ticked next time;
+    /// a game whose tick throws is logged and doesn't stop the others.
+    /// </summary>
+    public List<Room> TickGames()
+    {
+        var changed = new List<Room>();
+        foreach (var room in _rooms.Values)
+        {
+            try
+            {
+                if (TryLocked(room, () => room.Session is { IsFinished: false } s && s.Tick())) changed.Add(room);
+            }
+            catch (Exception e)
+            {
+                log.LogError(e, "Oda {Code} oyun saati başarısız oldu.", room.Code);
+            }
+        }
+        return changed;
+    }
 
     /// <summary>Drops seats held longer than <see cref="SeatHold"/> and closes rooms empty for <see cref="EmptyRoomTtl"/>.</summary>
     public SweepResult Sweep()
@@ -174,29 +192,34 @@ public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
         var result = new SweepResult([], []);
         foreach (var room in _rooms.Values)
         {
-            Locked(room, () =>
-            {
-                var expired = room.PlayerList.Where(p => !p.Connected && now - p.DisconnectedAt >= SeatHold).ToList();
-                foreach (var p in expired) Remove(room, p.User.Id);
-
-                if (room.EmptySince is { } since && now - since >= EmptyRoomTtl)
-                {
-                    _rooms.TryRemove(room.Code, out _);
-                    var members = room.PlayerList.Select(p => p.User.Id).ToList();
-                    foreach (var id in members) _userRoom.TryRemove(KeyValuePair.Create(id, room.Code));
-                    room.PlayerList.Clear();
-                    room.Session = null;
-                    result.Closed.Add(new ClosedRoom(room.Code, members));
-                }
-                else if (expired.Count > 0)
-                {
-                    result.Changed.Add(room);
-                }
-                return 0;
-            });
+            try { SweepRoom(room, now, result); }
+            catch (Exception e) { log.LogError(e, "Oda {Code} temizlenemedi.", room.Code); }
         }
         return result;
     }
+
+    /// <summary>A busy room is left for the next sweep.</summary>
+    private void SweepRoom(Room room, DateTimeOffset now, SweepResult result) =>
+        TryLocked(room, () =>
+        {
+            var expired = room.PlayerList.Where(p => !p.Connected && now - p.DisconnectedAt >= SeatHold).ToList();
+            foreach (var p in expired) Remove(room, p.User.Id);
+
+            if (room.EmptySince is { } since && now - since >= EmptyRoomTtl)
+            {
+                _rooms.TryRemove(room.Code, out _);
+                var members = room.PlayerList.Select(p => p.User.Id).ToList();
+                foreach (var id in members) _userRoom.TryRemove(KeyValuePair.Create(id, room.Code));
+                room.PlayerList.Clear();
+                room.Session = null;
+                result.Closed.Add(new ClosedRoom(room.Code, members));
+            }
+            else if (expired.Count > 0)
+            {
+                result.Changed.Add(room);
+            }
+            return 0;
+        });
 
     /// <summary>Caller holds the user's lock.</summary>
     private void LeaveCurrent(Guid userId)
@@ -223,6 +246,14 @@ public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
     {
         if (room.PlayerList.Any(p => p.Connected)) room.EmptySince = null;
         else room.EmptySince ??= time.GetUtcNow();
+    }
+
+    /// <summary>Runs <paramref name="action"/> only if the room's gate is free right now; otherwise returns default.</summary>
+    private static T? TryLocked<T>(Room room, Func<T> action)
+    {
+        if (!room.Gate.Wait(0)) return default;
+        try { return action(); }
+        finally { room.Gate.Release(); }
     }
 
     private static T Locked<T>(Room room, Func<T> action)

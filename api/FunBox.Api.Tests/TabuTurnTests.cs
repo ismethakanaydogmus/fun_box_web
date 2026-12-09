@@ -318,6 +318,19 @@ public class TabuTurnTests
     }
 
     [Fact]
+    public async Task WhilePaused_TabooIsRefused_NothingCounted()
+    {
+        var t = await Game();
+        await StartTurn(t);
+        t.SetConnected(t.Host, false);
+
+        Assert.Equal("Anlatıcı bağlantı bekliyor.", await Press(t, t[2], "taboo", new { seq = Seq(t) }));
+
+        var turn = t.View(t[2]).Turn!;
+        Assert.Equal((0, 0), (turn.Taboo, t.View(t[2]).Teams[0].Score));
+    }
+
+    [Fact]
     public async Task NarratorReturns_ResumesWithRemainingTime()
     {
         var t = await Game();

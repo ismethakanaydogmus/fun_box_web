@@ -11,6 +11,9 @@ public record Credentials(string? Username, string? Password);
 public static class AuthEndpoints
 {
     public const int MinPasswordLength = 6;
+    public const int MaxPasswordLength = 128;
+    /// <summary>Largest request body /api/auth accepts; credentials are a few dozen bytes.</summary>
+    public const int MaxBodyBytes = 4096;
     private static readonly PasswordHasher<User> Hasher = new();
 
     public static void MapAuth(this WebApplication app)
@@ -27,6 +30,13 @@ public static class AuthEndpoints
             return Results.Ok(new { available = !taken, valid = true });
         }).RequireRateLimiting("availability");
 
+        // Signed-in clients swap their token for a fresh one on every visit, so a token only has to live a week.
+        app.MapPost("/api/auth/refresh", async (HttpContext http, AppDbContext db, TokenService tokens, CancellationToken ct) =>
+        {
+            var user = await db.Users.FindAsync([http.User.UserId()], ct);
+            return user is null ? Results.Unauthorized() : Results.Ok(new AuthResponse(tokens.Create(user), user.ToDto()));
+        }).RequireAuthorization();
+
         app.MapGet("/api/me", async (HttpContext http, AppDbContext db, CancellationToken ct) =>
         {
             var user = await db.Users.FindAsync([http.User.UserId()], ct);
@@ -40,6 +50,8 @@ public static class AuthEndpoints
             return Results.BadRequest(new ErrorResponse("Kullanıcı adı 3–20 karakter olmalı; harf, rakam ve _ kullanılabilir."));
         if (body.Password is null || body.Password.Length < MinPasswordLength)
             return Results.BadRequest(new ErrorResponse($"Şifre en az {MinPasswordLength} karakter olmalı."));
+        if (body.Password.Length > MaxPasswordLength)
+            return Results.BadRequest(new ErrorResponse($"Şifre en fazla {MaxPasswordLength} karakter olabilir."));
 
         var user = new User
         {
@@ -67,7 +79,8 @@ public static class AuthEndpoints
     private static async Task<IResult> Login(Credentials body, AppDbContext db, TokenService tokens, CancellationToken ct)
     {
         var unauthorized = Results.Json(new ErrorResponse("Kullanıcı adı veya şifre hatalı"), statusCode: 401);
-        if (!UsernameRules.IsValid(body.Username) || string.IsNullOrEmpty(body.Password)) return unauthorized;
+        if (!UsernameRules.IsValid(body.Username) || string.IsNullOrEmpty(body.Password) || body.Password.Length > MaxPasswordLength)
+            return unauthorized;
 
         var norm = UsernameRules.Normalize(body.Username!);
         var user = await db.Users.FirstOrDefaultAsync(u => u.UsernameNormalized == norm, ct);

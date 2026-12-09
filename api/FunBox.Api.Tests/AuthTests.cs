@@ -176,4 +176,52 @@ public class AuthTests(ApiFactory api)
 
         await db.SaveChangesAsync(); // two people may share a tag; the username keeps them apart
     }
+
+    [Fact]
+    public async Task Register_PasswordOver128Characters_Rejected()
+    {
+        var res = await api.NewClient().PostAsJsonAsync("/api/auth/register", new { username = Uniq(), password = new string('x', 129) });
+
+        Assert.Equal(HttpStatusCode.BadRequest, res.StatusCode);
+        var body = await res.Content.ReadFromJsonAsync<ErrorResponse>();
+        Assert.Equal("Şifre en fazla 128 karakter olabilir.", body!.Error);
+    }
+
+    [Fact]
+    public async Task Login_HugeBody_RejectedBeforeReading()
+    {
+        var res = await api.NewClient().PostAsJsonAsync("/api/auth/login", new { username = "a", password = new string('x', 10_000) });
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, res.StatusCode);
+    }
+
+    [Fact]
+    public async Task Token_LastsSevenDays()
+    {
+        var token = (await api.RegisterAsync(Uniq())).Token;
+        var jwt = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(token);
+        Assert.Equal(TimeSpan.FromDays(7), jwt.ValidTo - jwt.ValidFrom);
+    }
+
+    [Fact]
+    public async Task Refresh_ReturnsAFreshTokenAndTheUser()
+    {
+        var reg = await api.RegisterAsync(Uniq());
+        api.Time.Advance(TimeSpan.FromDays(1));
+
+        var res = await api.CreateAuthedClient(reg.Token).PostAsync("/api/auth/refresh", null);
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var body = (await res.Content.ReadFromJsonAsync<AuthResponse>())!;
+        Assert.Equal(reg.User.Id, body.User.Id);
+        var oldExp = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(reg.Token).ValidTo;
+        var newExp = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler().ReadJwtToken(body.Token).ValidTo;
+        Assert.Equal(TimeSpan.FromDays(1), newExp - oldExp);
+    }
+
+    [Fact]
+    public async Task Refresh_WithoutToken_401()
+    {
+        var res = await api.NewClient().PostAsync("/api/auth/refresh", null);
+        Assert.Equal(HttpStatusCode.Unauthorized, res.StatusCode);
+    }
 }

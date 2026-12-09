@@ -13,7 +13,7 @@ import { Sheet } from '../ui/Sheet'
 import { Shell } from '../ui/Shell'
 import { useToast } from '../ui/Toast'
 
-type JoinState = 'joining' | 'ok' | 'notFound' | 'full' | 'error'
+type JoinState = 'joining' | 'ok' | 'notFound' | 'full' | 'tooMany' | 'error'
 
 const GAMES = [
   { key: 'tabu', name: 'Tabu', blurb: 'Takımlar halinde, yasaklı kelimeleri kullanmadan anlat.', ready: true },
@@ -69,7 +69,7 @@ export default function Room() {
     if (status !== 'connected') return
     let cancelled = false
     invoke<string>('JoinRoom', code).then(
-      (r) => !cancelled && setJoin(r === 'ok' ? 'ok' : r === 'full' ? 'full' : 'notFound'),
+      (r) => !cancelled && setJoin(r === 'ok' || r === 'full' || r === 'tooMany' ? r : 'notFound'),
       () => !cancelled && setJoin('error'),
     )
     return () => {
@@ -80,6 +80,7 @@ export default function Room() {
   if (closedRoom === code) return <Gone title="Oda kapandı" text="Odada uzun süre kimse kalmadığı için kapandı." />
   if (join === 'notFound') return <Gone title="Oda bulunamadı" text="Kodu kontrol et ya da yeni bir oda oluştur." />
   if (join === 'full') return <Gone title="Oda dolu" text="Bu odada 20 kişi var, daha fazla yer yok." />
+  if (join === 'tooMany') return <Gone title="Çok fazla deneme" text="Bir dakika bekleyip tekrar dene." />
   if (join === 'error') return <Gone title="Bağlanılamadı" text="İnternet bağlantını kontrol edip sayfayı yenile." />
 
   const view = room?.code === code ? room : null

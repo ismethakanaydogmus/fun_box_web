@@ -17,10 +17,12 @@ public class FakeGameModule : IGameModule
     public class FakeSession(Room room) : IGameSession
     {
         private bool _changed;
+        private bool _throwOnTick;
 
         /// <summary>"tickme" makes the next Tick report a change once.</summary>
         public bool Tick()
         {
+            if (_throwOnTick) throw new InvalidOperationException("tick failed");
             var c = _changed;
             _changed = false;
             return c;
@@ -36,6 +38,7 @@ public class FakeGameModule : IGameModule
             Actions.Add((userId, action));
             if (action == "finish") IsFinished = true;
             if (action == "tickme") _changed = true;
+            if (action == "tickthrow") _throwOnTick = true;
             if (action == "remember") room.GameMemory["fake"] = payload.GetProperty("value").GetString()!;
             return Task.FromResult<string?>(null);
         }

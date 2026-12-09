@@ -318,4 +318,50 @@ public class RoomManagerTests
             Assert.DoesNotContain(other.Players, p => p.User.Id == me.Id && mine != other.Code);
         }
     }
+
+    private Room Playing(string action)
+    {
+        var (h, a) = (U("h"), U("a"));
+        var room = RoomWith(h, a);
+        Assert.True(_rooms.SelectGame(room.Code, h.Id, "fake"));
+        Assert.Null(_rooms.StartGame(room.Code, h.Id));
+        room.Session!.HandleAsync(h.Id, action, default).GetAwaiter().GetResult();
+        return room;
+    }
+
+    [Fact]
+    public void TickGames_OneFailingGame_DoesNotStopTheOthers()
+    {
+        Playing("tickthrow");
+        var healthy = Playing("tickme");
+
+        Assert.Contains(healthy, _rooms.TickGames());
+    }
+
+    [Fact]
+    public async Task TickAndSweep_SkipARoomThatIsBusy_InsteadOfWaiting()
+    {
+        var busy = Playing("tickme");
+        var healthy = Playing("tickme");
+        await busy.Gate.WaitAsync(); // e.g. a turn action waiting on the database
+        try
+        {
+            var ticked = await Task.Run(_rooms.TickGames).WaitAsync(TimeSpan.FromSeconds(2));
+            Assert.Equal([healthy], ticked);
+            await Task.Run(_rooms.Sweep).WaitAsync(TimeSpan.FromSeconds(2));
+        }
+        finally
+        {
+            busy.Gate.Release();
+        }
+        Assert.Contains(busy, _rooms.TickGames()); // its turn comes on the next tick
+    }
+
+    [Fact]
+    public void SelectGame_NullKey_False()
+    {
+        var h = U("h");
+        var room = RoomWith(h);
+        Assert.False(_rooms.SelectGame(room.Code, h.Id, null!));
+    }
 }

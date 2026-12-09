@@ -37,6 +37,7 @@ builder.Services.AddSingleton<IGameModule, TombalaModule>();
 builder.Services.AddSingleton<ITabuCardSource, EfTabuCardSource>();
 builder.Services.AddSingleton<IGameModule, TabuModule>();
 builder.Services.AddSingleton<RoomManager>();
+builder.Services.AddSingleton<JoinAttempts>();
 builder.Services.AddSingleton<PresenceTracker>();
 builder.Services.AddSingleton<IPresenceReader>(sp => sp.GetRequiredService<PresenceTracker>());
 builder.Services.AddSingleton<RoomBroadcaster>();
@@ -97,6 +98,11 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("avatar", http => RateLimitPartition.GetFixedWindowLimiter(
         http.User.FindFirst("sub")?.Value ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = avatarPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    // Room creation per signed-in user (each room lives in memory until swept).
+    var roomsPerMinute = config.GetValue("RateLimit:RoomsPerMinute", 20);
+    o.AddPolicy("rooms", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.User.FindFirst("sub")?.Value ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = roomsPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     // The register form checks availability while typing; keep that off the login/register budget.
     o.AddPolicy("availability", http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -114,6 +120,19 @@ using (var scope = app.Services.CreateScope())
 
 app.UseForwardedHeaders();
 app.UseCors();
+// Credentials are tiny: refuse big /api/auth bodies before they are read or hashed.
+app.Use((http, next) =>
+{
+    if (!http.Request.Path.StartsWithSegments("/api/auth")) return next(http);
+    if (http.Request.ContentLength > AuthEndpoints.MaxBodyBytes)
+    {
+        http.Response.StatusCode = StatusCodes.Status413RequestEntityTooLarge;
+        return Task.CompletedTask;
+    }
+    if (http.Features.Get<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } size)
+        size.MaxRequestBodySize = AuthEndpoints.MaxBodyBytes; // chunked bodies without a length
+    return next(http);
+});
 app.UseAuthentication(); // before the rate limiter, so per-user limits can see who is calling
 app.UseRateLimiter();
 app.UseAuthorization();
