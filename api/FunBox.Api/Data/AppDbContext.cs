@@ -7,6 +7,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<User> Users => Set<User>();
     public DbSet<FriendRequest> FriendRequests => Set<FriendRequest>();
     public DbSet<Friendship> Friendships => Set<Friendship>();
+    public DbSet<TabuCard> TabuCards => Set<TabuCard>();
+    public DbSet<SeenCard> SeenCards => Set<SeenCard>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -24,6 +26,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             f.HasOne(x => x.UserA).WithMany().HasForeignKey(x => x.UserAId).OnDelete(DeleteBehavior.Cascade);
             f.HasOne(x => x.UserB).WithMany().HasForeignKey(x => x.UserBId).OnDelete(DeleteBehavior.Cascade);
             f.ToTable(t => t.HasCheckConstraint("CK_Friendship_Order", "\"UserAId\" < \"UserBId\""));
+        });
+        b.Entity<TabuCard>(c =>
+        {
+            c.Property(x => x.Word).HasMaxLength(40);
+            c.Property(x => x.Category).HasMaxLength(20);
+            c.HasIndex(x => x.Word).IsUnique();
+        });
+        b.Entity<SeenCard>(s =>
+        {
+            s.HasKey(x => new { x.UserId, x.CardId });
+            s.HasIndex(x => x.CardId);
+            s.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            s.HasOne<TabuCard>().WithMany().HasForeignKey(x => x.CardId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<User>(u =>
         {
