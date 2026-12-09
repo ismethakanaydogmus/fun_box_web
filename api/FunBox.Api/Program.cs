@@ -5,6 +5,7 @@ using FunBox.Api.Friends;
 using FunBox.Api.Games;
 using FunBox.Api.Games.IsimSehir;
 using FunBox.Api.Games.Tabu;
+using FunBox.Api.Games.KimDahaMuhtemel;
 using FunBox.Api.Games.Tombala;
 using FunBox.Api.Profile;
 using FunBox.Api.Realtime;
@@ -38,6 +39,7 @@ builder.Services.AddSingleton<IGameModule, TombalaModule>();
 builder.Services.AddSingleton<ITabuCardSource, EfTabuCardSource>();
 builder.Services.AddSingleton<IGameModule, TabuModule>();
 builder.Services.AddSingleton<IGameModule, IsimSehirModule>();
+builder.Services.AddSingleton<IMuhtemelQuestionSource, EfMuhtemelQuestionSource>();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<JoinAttempts>();
 builder.Services.AddSingleton<PresenceTracker>();
@@ -118,6 +120,7 @@ using (var scope = app.Services.CreateScope())
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     if (db.Database.GetMigrations().Any()) await db.Database.MigrateAsync();
     await TabuCardSeeder.SeedAsync(db, Path.Combine(AppContext.BaseDirectory, "Data", "taboo-cards.tr.json"));
+    await MuhtemelQuestionSeeder.SeedAsync(db, Path.Combine(AppContext.BaseDirectory, "Data", "kim-daha-muhtemel.tr.json"));
 }
 
 app.UseForwardedHeaders();
