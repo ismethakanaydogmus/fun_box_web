@@ -9,6 +9,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<Friendship> Friendships => Set<Friendship>();
     public DbSet<TabuCard> TabuCards => Set<TabuCard>();
     public DbSet<SeenCard> SeenCards => Set<SeenCard>();
+    public DbSet<MuhtemelQuestion> MuhtemelQuestions => Set<MuhtemelQuestion>();
+    public DbSet<SeenQuestion> SeenQuestions => Set<SeenQuestion>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -39,6 +41,19 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             s.HasIndex(x => x.CardId);
             s.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             s.HasOne<TabuCard>().WithMany().HasForeignKey(x => x.CardId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<MuhtemelQuestion>(q =>
+        {
+            q.Property(x => x.Text).HasMaxLength(120);
+            q.Property(x => x.Category).HasMaxLength(20);
+            q.HasIndex(x => x.Text).IsUnique();
+        });
+        b.Entity<SeenQuestion>(s =>
+        {
+            s.HasKey(x => new { x.UserId, x.QuestionId });
+            s.HasIndex(x => x.QuestionId);
+            s.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            s.HasOne<MuhtemelQuestion>().WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<User>(u =>
         {

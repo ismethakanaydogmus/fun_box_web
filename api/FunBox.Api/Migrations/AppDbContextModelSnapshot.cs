@@ -68,6 +68,32 @@ namespace FunBox.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FunBox.Api.Data.MuhtemelQuestion", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Category")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)");
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Text")
+                        .IsUnique();
+
+                    b.ToTable("MuhtemelQuestions");
+                });
+
             modelBuilder.Entity("FunBox.Api.Data.SeenCard", b =>
                 {
                     b.Property<Guid>("UserId")
@@ -84,6 +110,24 @@ namespace FunBox.Api.Migrations
                     b.HasIndex("CardId");
 
                     b.ToTable("SeenCards");
+                });
+
+            modelBuilder.Entity("FunBox.Api.Data.SeenQuestion", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("QuestionId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("SeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "QuestionId");
+
+                    b.HasIndex("QuestionId");
+
+                    b.ToTable("SeenQuestions");
                 });
 
             modelBuilder.Entity("FunBox.Api.Data.TabuCard", b =>
@@ -201,6 +245,21 @@ namespace FunBox.Api.Migrations
                     b.HasOne("FunBox.Api.Data.TabuCard", null)
                         .WithMany()
                         .HasForeignKey("CardId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FunBox.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FunBox.Api.Data.SeenQuestion", b =>
+                {
+                    b.HasOne("FunBox.Api.Data.MuhtemelQuestion", null)
+                        .WithMany()
+                        .HasForeignKey("QuestionId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
