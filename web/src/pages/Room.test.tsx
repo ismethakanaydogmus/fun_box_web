@@ -109,4 +109,13 @@ describe('Room', () => {
     expect(screen.queryByText('Yakında')).not.toBeInTheDocument()
     expect(rt.invoke).toHaveBeenCalledWith('SelectGame', 'tabu')
   })
+  it('offers İsim Şehir as a playable game', async () => {
+    const rt = fakeRealtime({ room: roomView('48213907', [{ u: me, host: true }]) })
+    render(renderWith(<Room />, { rt, path: '/oda/48213907', route: '/oda/:code' }))
+
+    await userEvent.click(await screen.findByRole('button', { name: /İsim Şehir/ }))
+
+    expect(screen.queryByText('Yakında')).not.toBeInTheDocument()
+    expect(rt.invoke).toHaveBeenCalledWith('SelectGame', 'isim-sehir')
+  })
 })
