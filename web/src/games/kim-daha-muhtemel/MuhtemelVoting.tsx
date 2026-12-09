@@ -22,7 +22,7 @@ export function MuhtemelVoting({ view }: { view: MuhtemelView }) {
   const hurry = left <= HURRY_MS
 
   async function vote(target: string) {
-    if (target === picked) return
+    if (target === picked || left === 0) return
     setLocal({ server: view.myVote, round: view.round, target })
     navigator.vibrate?.(30)
     if (!(await act('vote', { round: view.round, target }))) setLocal(null)
@@ -60,9 +60,10 @@ export function MuhtemelVoting({ view }: { view: MuhtemelView }) {
                   key={p.user.id}
                   type="button"
                   aria-pressed={on}
+                  disabled={left === 0}
                   aria-label={mine ? `${p.user.username} (sen)` : p.user.username}
                   onClick={() => vote(p.user.id)}
-                  className={`piece press flex min-h-14 items-center gap-2 px-3 py-2 text-left font-semibold ${on ? 'bg-ink! text-card!' : ''}`}
+                  className={`piece press flex min-h-14 items-center gap-2 px-3 py-2 text-left font-semibold ${on ? 'bg-ink! text-card! disabled:opacity-100' : 'disabled:opacity-60'}`}
                 >
                   <Avatar user={p.user} size={32} dim={!p.connected} />
                   <span className="flex min-w-0 flex-1 flex-col leading-tight">

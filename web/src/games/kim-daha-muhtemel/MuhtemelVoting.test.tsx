@@ -92,3 +92,11 @@ it('a new question clears my pick', async () => {
   rerender(renderWith(<MuhtemelVoting view={votingView({ round: 2 })} />, { rt }))
   expect(screen.getByRole('button', { name: 'ayse' })).toHaveAttribute('aria-pressed', 'false')
 })
+
+it('when the countdown hits zero the buttons stop taking votes', async () => {
+  const rt = fakeRealtime()
+  await show(votingView({ remainingMs: 0 }), rt)
+  expect(screen.getByRole('button', { name: 'ayse' })).toBeDisabled()
+  await userEvent.click(screen.getByRole('button', { name: 'ayse' }))
+  expect(voteCalls(rt)).toHaveLength(0)
+})

@@ -79,3 +79,15 @@ it('finished: a tie for the win, and no most-likely line when nobody got a vote'
   expect(screen.getByRole('heading', { name: 'Berabere: veli ve ayse' })).toBeInTheDocument()
   expect(screen.queryByText(/Oyunun en muhtemeli/)).not.toBeInTheDocument()
 })
+
+it('a double tap on next sends it once', async () => {
+  let release: (v: string) => void = () => {}
+  const invoke = vi.fn(() => new Promise<string>((r) => (release = r)))
+  const rt = fakeRealtime({ invoke: invoke as unknown as ReturnType<typeof fakeRealtime>['invoke'] })
+  show(resultView({ isHost: true }), rt)
+  const next = screen.getByRole('button', { name: 'Sonraki soru' })
+  await userEvent.click(next)
+  await userEvent.click(next)
+  expect(invoke.mock.calls.filter((c) => (c as unknown[])[1] === 'next')).toHaveLength(1)
+  release('ok')
+})

@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { useRealtime } from '../../lib/realtime'
 import { Avatar } from '../../ui/Avatar'
 import { Button } from '../../ui/Button'
@@ -15,6 +16,7 @@ export function MuhtemelResult({ view }: { view: MuhtemelView }) {
   const { invoke } = useRealtime()
   const toast = useToast()
   useWakeLock(true)
+  const [busy, setBusy] = useState(false)
   const finished = view.stage === 'finished'
   const name = (id: string) => view.players.find((p) => p.user.id === id)?.user.username ?? ''
   const profile = (id: string) => view.players.find((p) => p.user.id === id)?.user
@@ -125,7 +127,15 @@ export function MuhtemelResult({ view }: { view: MuhtemelView }) {
         <Button
           variant="primary"
           className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))]"
-          onClick={finished ? toLobby : () => act('next')}
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true)
+            try {
+              await (finished ? toLobby() : act('next'))
+            } finally {
+              setBusy(false)
+            }
+          }}
         >
           {finished ? 'Lobiye dön' : last ? 'Sonuçları gör' : 'Sonraki soru'}
         </Button>

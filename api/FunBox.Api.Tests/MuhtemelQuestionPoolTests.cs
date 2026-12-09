@@ -14,7 +14,7 @@ public class MuhtemelQuestionPoolTests
         ["arkadaslik", "seyahat", "okul-is", "para", "yemek", "teknoloji", "ask", "ev-aliskanlik", "gelecek", "sakarlik", "macera", "eglence"];
 
     private static readonly string[] Banned =
-        ["kilo", "şişman", "çirkin", "namaz", "oruç", "ibadet", "kürt", "ermeni", "kanser", "depresyon", "seks", "alkol", "rakı", "bira", "sarhoş", "içki", "uyuşturucu", "esrar"];
+        ["kilo", "şişman", "çirkin", "namaz", "oruç", "ibadet", "kürt", "ermeni", "kanser", "depresyon", "seks", "alkol", "rakı", "bira", "sarhoş", "içki", "uyuşturucu", "esrar", "diyet"];
 
     private static readonly List<MuhtemelQuestionSeed> Questions = JsonSerializer.Deserialize<List<MuhtemelQuestionSeed>>(
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Data", "kim-daha-muhtemel.tr.json")), JsonSerializerOptions.Web)!;
