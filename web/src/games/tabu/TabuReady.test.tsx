@@ -39,4 +39,5 @@ it('shows the scores and no summary before the first turn', () => {
   expect(scores).toHaveTextContent('Kartallar4')
   expect(scores).toHaveTextContent('Aslanlar2')
   expect(screen.queryByRole('region', { name: /anlattı/ })).not.toBeInTheDocument()
+  expect(screen.getByText('Hedef: 30 puan')).toBeInTheDocument()
 })

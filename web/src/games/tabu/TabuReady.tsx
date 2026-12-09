@@ -13,7 +13,7 @@ export function TabuReady({ view }: { view: TabuView }) {
     <div className="flex flex-col gap-5">
       <div className="flex items-baseline justify-between">
         <h2 className="text-2xl font-bold">Tur {view.round}</h2>
-        <span className="text-sm text-ink-soft">{view.settings.goal === 'score' ? `${view.settings.target} puana kadar` : `${view.settings.target} tur`}</span>
+        <span className="text-sm text-ink-soft">Hedef: {view.settings.target} {view.settings.goal === 'score' ? 'puan' : 'tur'}</span>
       </div>
       <ScoreStrip teams={view.teams} active={r.team} />
 

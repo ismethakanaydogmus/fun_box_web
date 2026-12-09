@@ -28,7 +28,7 @@ export function TabuTurn({ view }: { view: TabuView }) {
   }[t.role]
 
   return (
-    <div className="flex flex-col gap-5 pb-28">
+    <div className="flex flex-col gap-5">
       <ScoreStrip teams={view.teams} active={t.team} />
 
       <section className="flex items-center gap-4">

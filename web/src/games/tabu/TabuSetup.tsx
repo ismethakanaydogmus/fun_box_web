@@ -162,16 +162,16 @@ function TeamSheet({ view, index, onClose }: { view: TabuView; index: number; on
           act('renameTeam', { team: index, name })
         }}
       >
-        <label className="flex flex-1 flex-col gap-1 text-sm font-semibold">
+        <label className="flex min-w-0 flex-1 flex-col gap-1 text-sm font-semibold">
           Takım adı
           <input
             value={name}
             maxLength={16}
             onChange={(e) => setName(e.target.value)}
-            className="rounded-[10px] border-2 border-ink bg-card px-3 py-2 text-base font-normal"
+            className="w-full rounded-[10px] border-2 border-ink bg-card px-3 py-2 text-base font-normal"
           />
         </label>
-        <Button type="submit" className="self-end">
+        <Button type="submit" className="shrink-0 self-end px-4 whitespace-nowrap">
           Adı kaydet
         </Button>
       </form>

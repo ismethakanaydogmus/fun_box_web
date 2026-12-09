@@ -37,7 +37,7 @@ export function TombalaPlay({ view }: { view: TombalaView }) {
         : idle
 
   return (
-    <div className="flex flex-col gap-6 pb-24">
+    <div className="flex flex-col gap-6">
       <section className="flex items-center gap-5">
         <div
           aria-label="Son sayı"

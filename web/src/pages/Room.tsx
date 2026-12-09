@@ -113,8 +113,8 @@ export default function Room() {
           Oda {code.slice(0, 4)} {code.slice(4)}, {view.players.length} kişi
         </p>
         {GAME_SCREENS[view.selectedGame](view)}
-        {/* Room controls stay available in every game and every stage of it. */}
-        <div className="mt-auto flex justify-center gap-6 text-sm text-ink-soft">
+        {/* Room controls stay available in every game and every stage of it; the bottom padding keeps them clear of a game's fixed action bar. */}
+        <div className="mt-auto flex justify-center gap-6 pb-24 text-sm text-ink-soft">
           {me?.isHost && view.phase === 'playing' && (
             <button type="button" className="underline underline-offset-2" onClick={() => setConfirmEnd(true)}>
               Oyunu bitir
