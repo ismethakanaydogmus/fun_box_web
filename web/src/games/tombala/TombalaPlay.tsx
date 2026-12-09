@@ -2,29 +2,10 @@ import { useEffect, useRef, useState } from 'react'
 import { Button } from '../../ui/Button'
 import { Sheet } from '../../ui/Sheet'
 import { useToast } from '../../ui/Toast'
+import { useCountdown } from '../useCountdown'
 import { useGameAction } from '../useGameAction'
 import { TicketGrid } from './TicketGrid'
 import { claimLabel, STAGE_NAMES, type TombalaView } from './types'
-
-/**
- * Counts down locally from the server's remaining time. Restarts on every new state from the server (`stamp`),
- * not only when the number changes: two draws in a row both report 3000 ms.
- */
-function useCountdown(ms: number, stamp: unknown) {
-  const [left, setLeft] = useState(ms)
-  useEffect(() => {
-    const end = Date.now() + ms
-    setLeft(ms)
-    if (ms <= 0) return
-    const id = setInterval(() => {
-      const rest = Math.max(0, end - Date.now())
-      setLeft(rest)
-      if (rest === 0) clearInterval(id)
-    }, 250)
-    return () => clearInterval(id)
-  }, [ms, stamp])
-  return left
-}
 
 /** The drawing stage: last number, my cards to mark, the claim button, and the host's draw button. */
 export function TombalaPlay({ view }: { view: TombalaView }) {
@@ -56,7 +37,7 @@ export function TombalaPlay({ view }: { view: TombalaView }) {
         : idle
 
   return (
-    <div className="flex flex-col gap-6 pb-24">
+    <div className="flex flex-col gap-6">
       <section className="flex items-center gap-5">
         <div
           aria-label="Son sayı"

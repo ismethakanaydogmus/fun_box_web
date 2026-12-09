@@ -144,6 +144,10 @@ public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
         });
     }
 
+    /// <summary>Lets every running game move on with time; returns the rooms whose game changed and must be broadcast.</summary>
+    public List<Room> TickGames() =>
+        _rooms.Values.Where(room => Locked(room, () => room.Session is { IsFinished: false } s && s.Tick())).ToList();
+
     /// <summary>Drops seats held longer than <see cref="SeatHold"/> and closes rooms empty for <see cref="EmptyRoomTtl"/>.</summary>
     public SweepResult Sweep()
     {

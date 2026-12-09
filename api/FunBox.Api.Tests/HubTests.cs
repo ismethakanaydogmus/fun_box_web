@@ -333,4 +333,17 @@ public class HubTests(ApiFactory api)
 
         await HubClient.WaitFor(() => ca.Rooms.LastOrDefault() is { Phase: "lobby" } r ? r : null);
     }
+
+    [Fact]
+    public async Task TickingSession_IsBroadcastWithoutAnyAction()
+    {
+        var (ch, ca, _, _) = await PlayingFakeGame();
+        await using var _h = ch; await using var _a = ca;
+        Assert.Equal("ok", await ca.Invoke<string>("GameAction", "tickme", Empty));
+        var after = (await HubClient.WaitFor(() => ca.Rooms.LastOrDefault(r => r.Game is JsonElement g && g.GetProperty("actions").GetInt32() == 1))).Version;
+
+        api.Time.Advance(TimeSpan.FromSeconds(1));
+
+        await HubClient.WaitFor(() => ca.Rooms.LastOrDefault(r => r.Version > after));
+    }
 }

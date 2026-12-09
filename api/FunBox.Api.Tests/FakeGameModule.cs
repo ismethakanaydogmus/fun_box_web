@@ -11,11 +11,21 @@ public class FakeGameModule : IGameModule
     public IGameSession Start(Room room)
     {
         if (room.Players.Count < 2) throw new GameStartException("En az 2 oyuncu gerekli.");
-        return new FakeSession();
+        return new FakeSession(room);
     }
 
-    public class FakeSession : IGameSession
+    public class FakeSession(Room room) : IGameSession
     {
+        private bool _changed;
+
+        /// <summary>"tickme" makes the next Tick report a change once.</summary>
+        public bool Tick()
+        {
+            var c = _changed;
+            _changed = false;
+            return c;
+        }
+
         public List<(Guid user, string action)> Actions { get; } = [];
         public bool IsFinished { get; set; }
         public object? ViewFor(Guid userId) => new Dictionary<string, object> { ["me"] = userId, ["actions"] = Actions.Count };
@@ -25,6 +35,8 @@ public class FakeGameModule : IGameModule
             if (action == "bad") return Task.FromResult<string?>("Olmaz.");
             Actions.Add((userId, action));
             if (action == "finish") IsFinished = true;
+            if (action == "tickme") _changed = true;
+            if (action == "remember") room.GameMemory["fake"] = payload.GetProperty("value").GetString()!;
             return Task.FromResult<string?>(null);
         }
 

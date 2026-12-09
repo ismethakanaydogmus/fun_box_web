@@ -3,6 +3,7 @@ using FunBox.Api.Auth;
 using FunBox.Api.Data;
 using FunBox.Api.Friends;
 using FunBox.Api.Games;
+using FunBox.Api.Games.Tabu;
 using FunBox.Api.Games.Tombala;
 using FunBox.Api.Profile;
 using FunBox.Api.Realtime;
@@ -33,6 +34,8 @@ builder.Services.AddHttpClient<IAvatarStorage, SupabaseAvatarStorage>();
 builder.Services.AddScoped<FriendService>();
 builder.Services.AddSingleton<IFriendNotifier, SignalRFriendNotifier>();
 builder.Services.AddSingleton<IGameModule, TombalaModule>();
+builder.Services.AddSingleton<ITabuCardSource, EfTabuCardSource>();
+builder.Services.AddSingleton<IGameModule, TabuModule>();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<PresenceTracker>();
 builder.Services.AddSingleton<IPresenceReader>(sp => sp.GetRequiredService<PresenceTracker>());
@@ -42,6 +45,7 @@ builder.Services.AddSingleton<IRoomEvents, SignalRRoomEvents>();
 builder.Services.AddSingleton<IUserIdProvider, SubClaimUserIdProvider>();
 builder.Services.AddSignalR();
 builder.Services.AddHostedService<RoomCleanupService>();
+builder.Services.AddHostedService<GameTickService>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {
@@ -100,6 +104,7 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     if (db.Database.GetMigrations().Any()) await db.Database.MigrateAsync();
+    await TabuCardSeeder.SeedAsync(db, Path.Combine(AppContext.BaseDirectory, "Data", "taboo-cards.tr.json"));
 }
 
 app.UseForwardedHeaders();

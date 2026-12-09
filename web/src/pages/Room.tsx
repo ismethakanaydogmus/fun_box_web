@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { Tabu } from '../games/tabu/Tabu'
 import { Tombala } from '../games/tombala/Tombala'
 import { useAuth } from '../lib/auth'
 import { useRealtime } from '../lib/realtime'
@@ -15,12 +16,13 @@ import { useToast } from '../ui/Toast'
 type JoinState = 'joining' | 'ok' | 'notFound' | 'full' | 'error'
 
 const GAMES = [
-  { key: 'tabu', name: 'Tabu', blurb: 'Takımlar halinde, yasaklı kelimeleri kullanmadan anlat.', ready: false },
+  { key: 'tabu', name: 'Tabu', blurb: 'Takımlar halinde, yasaklı kelimeleri kullanmadan anlat.', ready: true },
   { key: 'tombala', name: 'Tombala', blurb: 'Kartını al, sayılar çekilsin, ilk çinkoyu kap.', ready: true },
 ]
 
 /** The game screen for the room's selected game; each game owns everything it shows. */
 const GAME_SCREENS: Record<string, (room: RoomView) => ReactNode> = {
+  tabu: (room) => <Tabu room={room} />,
   tombala: (room) => <Tombala room={room} />,
 }
 
@@ -111,8 +113,8 @@ export default function Room() {
           Oda {code.slice(0, 4)} {code.slice(4)}, {view.players.length} kişi
         </p>
         {GAME_SCREENS[view.selectedGame](view)}
-        {/* Room controls stay available in every game and every stage of it. */}
-        <div className="mt-auto flex justify-center gap-6 text-sm text-ink-soft">
+        {/* Room controls stay available in every game and every stage of it; the bottom padding keeps them clear of a game's fixed action bar. */}
+        <div className="mt-auto flex justify-center gap-6 pb-24 text-sm text-ink-soft">
           {me?.isHost && view.phase === 'playing' && (
             <button type="button" className="underline underline-offset-2" onClick={() => setConfirmEnd(true)}>
               Oyunu bitir
