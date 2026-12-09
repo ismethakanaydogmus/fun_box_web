@@ -45,7 +45,7 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             u.Property(x => x.Username).HasMaxLength(20);
             u.Property(x => x.UsernameNormalized).HasMaxLength(20);
             u.HasIndex(x => x.UsernameNormalized).IsUnique();
-            u.HasIndex(x => x.Tag).IsUnique();
+            u.HasIndex(x => x.Tag); // not unique: the username is the unique key
         });
     }
 }

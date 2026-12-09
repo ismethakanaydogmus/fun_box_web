@@ -50,23 +50,17 @@ public static class AuthEndpoints
         };
         user.PasswordHash = Hasher.HashPassword(user, body.Password);
 
-        for (var attempt = 0; ; attempt++)
+        user.Tag = TagGenerator.Next();
+        db.Users.Add(user);
+        try
         {
-            user.Tag = await TagGenerator.NextAsync(db, ct);
-            db.Users.Add(user);
-            try
-            {
-                await db.SaveChangesAsync(ct);
-                return Results.Ok(new AuthResponse(tokens.Create(user), user.ToDto()));
-            }
-            catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation } pg)
-            {
-                db.Entry(user).State = EntityState.Detached;
-                if (pg.ConstraintName?.Contains("UsernameNormalized") == true)
-                    return Results.Conflict(new ErrorResponse("Bu kullanıcı adı alınmış"));
-                if (attempt >= 5) throw;
-                // Tag collision with a concurrent registration: pick another tag.
-            }
+            await db.SaveChangesAsync(ct);
+            return Results.Ok(new AuthResponse(tokens.Create(user), user.ToDto()));
+        }
+        catch (DbUpdateException e) when (e.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
+        {
+            // The username is the only unique column: someone registered it a moment earlier.
+            return Results.Conflict(new ErrorResponse("Bu kullanıcı adı alınmış"));
         }
     }
 
