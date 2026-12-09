@@ -4,7 +4,6 @@
 
 @theme {
   --color-paper: #f4ecdc;
-  --color-paper-dot: #e6dbc4;
   --color-card: #fffaf0;
   --color-ink: #2a2118;
   --color-ink-soft: #6b5d4f;
@@ -38,9 +37,10 @@
 @layer base {
   html {
     color: var(--color-ink);
-    background-color: var(--color-paper);
-    background-image: radial-gradient(var(--color-paper-dot) 1px, transparent 1px);
-    background-size: 10px 10px;
+    /* light pine planks; vector, so it stays sharp at any pixel density */
+    background-color: #f3cba3;
+    background-image: url('./assets/wood.svg');
+    background-size: 360px auto;
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
   }

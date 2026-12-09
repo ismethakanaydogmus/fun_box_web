@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="1200" viewBox="0 0 480 1200">
+  <!-- Light pine planks: four boards per tile, each with its own grain (different noise seed); tiles seamlessly. -->
+  <defs>
+    <filter id="grain0" filterUnits="userSpaceOnUse" x="0" y="0" width="120" height="1200" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.055 0.0025" numOctaves="4" seed="3" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.62  0 0 0 0 0.38  0 0 0 0 0.2  1.5 0 0 0 -0.66"/>
+    </filter>
+    <filter id="grain1" filterUnits="userSpaceOnUse" x="120" y="0" width="120" height="1200" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.05 0.0025" numOctaves="4" seed="11" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.62  0 0 0 0 0.38  0 0 0 0 0.2  1.5 0 0 0 -0.66"/>
+    </filter>
+    <filter id="grain2" filterUnits="userSpaceOnUse" x="240" y="0" width="120" height="1200" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.06 0.0025" numOctaves="4" seed="23" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.62  0 0 0 0 0.38  0 0 0 0 0.2  1.5 0 0 0 -0.66"/>
+    </filter>
+    <filter id="grain3" filterUnits="userSpaceOnUse" x="360" y="0" width="120" height="1200" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.052 0.0025" numOctaves="4" seed="41" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.62  0 0 0 0 0.38  0 0 0 0 0.2  1.5 0 0 0 -0.66"/>
+    </filter>
+    <!-- fine streaks across the whole tile -->
+    <filter id="fine" filterUnits="userSpaceOnUse" x="0" y="0" width="480" height="1200" color-interpolation-filters="sRGB">
+      <feTurbulence type="fractalNoise" baseFrequency="0.4 0.006" numOctaves="2" seed="5" stitchTiles="stitch"/>
+      <feColorMatrix values="0 0 0 0 0.7  0 0 0 0 0.45  0 0 0 0 0.26  1.2 0 0 0 -0.55"/>
+    </filter>
+    <linearGradient id="seam" x1="0" x2="1">
+      <stop offset="0" stop-color="#9c6a43" stop-opacity="0.22"/>
+      <stop offset="1" stop-color="#9c6a43" stop-opacity="0"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="480" height="1200" fill="#f3cba3"/>
+  <!-- slight tone differences between boards -->
+  <rect x="0" width="120" height="1200" fill="#f6d2ad"/>
+  <rect x="240" width="120" height="1200" fill="#f0c49a"/>
+  <rect x="360" width="120" height="1200" fill="#f5cea7"/>
+
+  <rect x="0" width="120" height="1200" filter="url(#grain0)" opacity="0.42"/>
+  <rect x="120" width="120" height="1200" filter="url(#grain1)" opacity="0.42"/>
+  <rect x="240" width="120" height="1200" filter="url(#grain2)" opacity="0.42"/>
+  <rect x="360" width="120" height="1200" filter="url(#grain3)" opacity="0.42"/>
+  <rect width="480" height="1200" filter="url(#fine)" opacity="0.35"/>
+
+  <!-- seams: dark groove, soft shadow to the right, light edge to the left -->
+  <g>
+    <rect x="0" width="2" height="1200" fill="#b98258" opacity="0.75"/>
+    <rect x="2" width="10" height="1200" fill="url(#seam)"/>
+    <rect x="477" width="3" height="1200" fill="#fbe2c6" opacity="0.8"/>
+    <rect x="120" width="2" height="1200" fill="#b98258" opacity="0.75"/>
+    <rect x="122" width="10" height="1200" fill="url(#seam)"/>
+    <rect x="117" width="3" height="1200" fill="#fbe2c6" opacity="0.8"/>
+    <rect x="240" width="2" height="1200" fill="#b98258" opacity="0.75"/>
+    <rect x="242" width="10" height="1200" fill="url(#seam)"/>
+    <rect x="237" width="3" height="1200" fill="#fbe2c6" opacity="0.8"/>
+    <rect x="360" width="2" height="1200" fill="#b98258" opacity="0.75"/>
+    <rect x="362" width="10" height="1200" fill="url(#seam)"/>
+    <rect x="357" width="3" height="1200" fill="#fbe2c6" opacity="0.8"/>
+  </g>
+</svg>
