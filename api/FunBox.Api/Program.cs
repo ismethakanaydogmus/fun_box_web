@@ -40,6 +40,7 @@ builder.Services.AddSingleton<ITabuCardSource, EfTabuCardSource>();
 builder.Services.AddSingleton<IGameModule, TabuModule>();
 builder.Services.AddSingleton<IGameModule, IsimSehirModule>();
 builder.Services.AddSingleton<IMuhtemelQuestionSource, EfMuhtemelQuestionSource>();
+builder.Services.AddSingleton<IGameModule, MuhtemelModule>();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<JoinAttempts>();
 builder.Services.AddSingleton<PresenceTracker>();
