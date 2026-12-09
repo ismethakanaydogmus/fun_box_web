@@ -29,7 +29,7 @@
 
 1. **Kelime sızıntısı ağ trafiğinde:** anlatıcının takım arkadaşının ve oyun sırasında gelen izleyicinin aldığı **her** `RoomState` mesajının ham JSON'unda (anlatım sırasında ve özette) o anlatımın hiçbir kart kelimesi geçmemeli. → Task 5 `Teammate_NeverReceivesTheWord_OverTheWire`, `LateJoiner_SeesNoCard_AndIsNotRecordedAsSeen`.
 2. **Tabu'ya iki rakip aynı anda / bir kişi iki kez basar:** tek ceza; ikinci basış sıradaki karta ceza yazmamalı. Anlatıcının "Doğru"ya çift dokunuşu da iki kart geçmemeli. → Task 4 `Taboo_TwoPresses_SameCard_OnePenalty`, `StaleCardSeq_IsIgnored`.
-3. **Anlatıcı kopar ya da çıkar:** süre durur; 30 sn içinde dönerse kalan süreyle devam; dönmezse anlatım biter ve sıra o takımın bir sonraki bağlı oyuncusuna/sonraki takıma geçer. Sıradaki anlatıcı yoksa oyun takılmamalı. → Task 4 `NarratorDisconnects_PausesUpTo30s_ThenTurnEnds`, `NarratorReturns_ResumesWithRemainingTime`, `NextNarrator_SkipsDisconnectedPlayers`.
+3. **Anlatıcı kopar ya da çıkar:** süre durur; 30 sn içinde dönerse kalan süreyle devam; dönmezse anlatım biter ve sıra o takımın bir sonraki bağlı oyuncusuna/sonraki takıma geçer. Sıradaki anlatıcı yoksa oyun takılmamalı. → Task 4 `NarratorDisconnects_PausesUpTo30s_ThenTurnEnds`, `NarratorReturns_ResumesWithRemainingTime`, `NextNarrator_SkipsDisconnectedPlayers_TeamKeepsTheTurn_WrapsAround`.
 4. **Sunucu yeniden başladıktan sonra aynı grup:** daha önce görülen kartlar gelmemeli; havuz biterse en eski görülen gelmeli; aynı oyunda bir kart iki kez gelmemeli. → Task 2 `Draw_PrefersCardsNoPlayerHasSeen`, `Draw_WhenAllSeen_ReturnsOldestSeen`, `Draw_NeverRepeatsInsideAGame`.
 5. **Oyun ortasında oda sahibi değişir:** kurulumdaki oda sahibi işlemleri ve oyunu bitirme yeni sahibe geçmeli, eski sahip yapamamalı. → Task 3 `HostActions_FollowCurrentHost`.
 
@@ -161,19 +161,19 @@ web/src/
   record CardView(string Word, List<string> Forbidden);                 // takım arkadaşına: ("✱✱✱✱✱", 5 × "✱✱✱✱✱")
   record TurnView(UserDto Narrator, int Team, string Role, CardView? Card, int Seq, int RemainingMs, bool Paused,
                   int PassesLeft, int Correct, int Passed, int Taboo);    // Role: "narrator" | "opponent" | "teammate" | "spectator"; spectator → Card null
-  record TurnSummary(UserDto Narrator, int Team, List<string> Correct, List<string> Passed, List<string> Taboo, int Points);
+  record TurnSummary(UserDto Narrator, int Team, List<string> Correct, List<string> Passed, List<string> Taboo, string? TimedOut, int Points);   // TimedOut: süre bitince ekrandaki kart, puansız
   record ReadyView(UserDto Narrator, int Team, bool IsMe, TurnSummary? Last);   // izleyiciye Last = null
   record FinishedView(List<int> Winners, TurnSummary? Last);                    // Winners birden çoksa berabere; izleyiciye Last = null
   ```
 - Kurallar (testlerin tek başına belirlemediği kısım):
-  - **Sıra:** takımlar sırayla (0,1,…); her takımın kendi anlatıcı imleci üyeleri arasında döner. Sıradaki anlatıcı seçilirken odada olmayan ya da bağlantısı kopuk üyeler atlanır; bir takımda kimse yoksa o takımın sırası geçer. Tüm takımlar birer kez sıra alınca `Round++`.
+  - **Sıra:** takımlar sırayla (0,1,…); her takımın kendi anlatıcı imleci üyeleri arasında döner. Sıradaki anlatıcı odada değilse ya da bağlantısı kopuksa **atlanır ama anlatma hakkı takımda kalır**: aynı takımın bir sonraki bağlı üyesi anlatır; takımın sonuna gelinirse başa dönülür (kullanıcının kararı). Takımda bağlı hiç kimse yoksa o takımın sırası geçer (oyun takılmasın). Tüm takımlar birer kez sıra alınca `Round++`.
   - **ready → turn:** kart `cards.DrawAsync(katılımcılar (odada olanlar), oyunda kullanılanlar)` ile; süre `TurnSeconds`; `Seq = 1`. Her Doğru/Pas/Tabu'da `Seq++` ve yeni kart. `DrawAsync` `null` dönerse anlatım biter ve oyun biter.
   - **Puan:** Doğru +1, Tabu −1 anlatıcının takımına (eksiye düşebilir).
-  - **Süre:** `Tick()`: `turn`'de ve duraklamada değilken süre dolduysa anlatım biter (ekrandaki son kart özete girmez) → `true`. Anlatıcı koparsa (`OnPlayerConnectionChanged(narrator,false)`) süre durur; 30 sn içinde dönerse kalan süreyle devam; 30 sn dolunca `Tick()` anlatımı bitirir.
+  - **Süre:** `Tick()`: `turn`'de ve duraklamada değilken süre dolduysa anlatım biter → `true`. Süre dolduğunda ekrandaki son kart özetin `TimedOut` alanına girer: ne doğru ne tabu, puana etkisi yok, ama herkes son kelimeyi görür (kullanıcının kararı). Anlatıcı koparsa (`OnPlayerConnectionChanged(narrator,false)`) süre durur; 30 sn içinde dönerse kalan süreyle devam; 30 sn dolunca `Tick()` anlatımı bitirir.
   - **Anlatım bitince:** hedef-puan modunda tur bittiyse ve bir takım ≥ hedefse, ya da tur modunda `Round > Target` ise oyun biter (`IsFinished`, kazananlar en yüksek puanlılar); değilse `ready`.
   - **Görünürlük:** rol `narrator` / `opponent` (başka takımdaki katılımcı) gerçek kartı alır; `teammate` sabit kalıbı; `spectator` (katılımcı olmayan) kartı da özeti de almaz.
 
-- [ ] **Step 1: Failing tests** (`FakeTabuCards`, `FakeTimeProvider`; 2 takım × 2 kişi, gerekirse 3 takım): `Ready_OnlyNextNarrator`, `Ready_DrawsCardForPlayersInTheGame` (fake'e giden oyuncu listesi = katılımcılar), `Roles_SeeTheRightCard` (anlatıcı ve rakip gerçek, takım arkadaşı kalıp, izleyici null), `Correct_AddsPoint_NextCard`, `Pass_LimitedPerTurn`, `Taboo_OnlyOpponents_MinusOne`, `Taboo_TwoPresses_SameCard_OnePenalty`, `StaleCardSeq_IsIgnored`, `TimeUp_EndsTurn_SummaryListsCards_NextTeamReady`, `NarratorRotatesWithinTeam`, `NextNarrator_SkipsDisconnectedPlayers`, `NarratorDisconnects_PausesUpTo30s_ThenTurnEnds`, `NarratorReturns_ResumesWithRemainingTime`, `ScoreGoal_FinishesAtEndOfRound_HighestWins`, `ScoreGoal_TieIsADraw`, `RoundsGoal_FinishesAfterLastRound`, `Spectator_GetsNoCardAndNoSummary`, `CardsRunOut_GameEnds`.
+- [ ] **Step 1: Failing tests** (`FakeTabuCards`, `FakeTimeProvider`; 2 takım × 2 kişi, gerekirse 3 takım): `Ready_OnlyNextNarrator`, `Ready_DrawsCardForPlayersInTheGame` (fake'e giden oyuncu listesi = katılımcılar), `Roles_SeeTheRightCard` (anlatıcı ve rakip gerçek, takım arkadaşı kalıp, izleyici null), `Correct_AddsPoint_NextCard`, `Pass_LimitedPerTurn`, `Taboo_OnlyOpponents_MinusOne`, `Taboo_TwoPresses_SameCard_OnePenalty`, `StaleCardSeq_IsIgnored`, `TimeUp_EndsTurn_SummaryListsCards_LastCardTimedOutWithoutPoints_NextTeamReady`, `NarratorRotatesWithinTeam`, `NextNarrator_SkipsDisconnectedPlayers_TeamKeepsTheTurn_WrapsAround`, `NarratorDisconnects_PausesUpTo30s_ThenTurnEnds`, `NarratorReturns_ResumesWithRemainingTime`, `ScoreGoal_FinishesAtEndOfRound_HighestWins`, `ScoreGoal_TieIsADraw`, `RoundsGoal_FinishesAfterLastRound`, `Spectator_GetsNoCardAndNoSummary`, `CardsRunOut_GameEnds`.
 - [ ] **Step 2:** Run → FAIL.
 - [ ] **Step 3:** Uygula.
 - [ ] **Step 4:** `dotnet test api` → PASS.
@@ -208,7 +208,7 @@ web/src/
 **Interfaces:**
 - Kart: büyük ana kelime, altında çizgiyle ayrılmış 5 yasaklı kelime; takım arkadaşında aynı kalıp `✱`. Üstte geri sayım (`useCountdown(remainingMs, view)`), duraklamada "Anlatıcının bağlantısı koptu" notu; skor şeridi (takım renkleri).
 - Anlatıcı: "Doğru" (felt) ve "Pas (n)" butonları, ekranın altında büyük; Tabu sayısı artınca `navigator.vibrate?.(200)`. Rakip: ekranın altında tam genişlik büyük kırmızı **"Tabu!"**. Takım arkadaşı: "Tahmin et!" ve maskeli kart. İzleyici: "Oyun devam ediyor" + skorlar. Tüm butonlar `{ seq }` gönderir.
-- Ready: önceki anlatımın özeti (bilinen / pas / tabu listeleri, puan), sıradaki anlatıcıya büyük "Hazırım", diğerlerine "Sıradaki: X".
+- Ready: önceki anlatımın özeti (bilinen / pas / tabu listeleri, süre bitince ekrandaki kart "Süre bitti" diye puansız, anlatımın puanı), sıradaki anlatıcıya büyük "Hazırım", diğerlerine "Sıradaki: X".
 - Bitiş: kazanan takım(lar) ya da "Berabere", puan tablosu; oda sahibine "Lobiye dön" (EndGame).
 
 - [ ] **Step 1: Failing tests:** `narrator sees the card with Doğru and Pas` (`correct {seq}` gönderir), `pass button shows passes left and disables at zero`, `opponent gets the big Tabu button`, `teammate sees only the masked card`, `spectator sees no card`, `narrator phone vibrates when taboo count rises`, `countdown restarts on every new state`, `ready shows last turn summary and Hazırım only to the next narrator`, `results show the winner, a draw, and Lobiye dön for host`.
