@@ -42,6 +42,7 @@ builder.Services.AddSingleton<IRoomEvents, SignalRRoomEvents>();
 builder.Services.AddSingleton<IUserIdProvider, SubClaimUserIdProvider>();
 builder.Services.AddSignalR();
 builder.Services.AddHostedService<RoomCleanupService>();
+builder.Services.AddHostedService<GameTickService>();
 
 builder.Services.Configure<ForwardedHeadersOptions>(o =>
 {

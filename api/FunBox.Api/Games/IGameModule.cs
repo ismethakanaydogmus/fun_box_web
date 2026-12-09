@@ -31,6 +31,12 @@ public interface IGameSession
     bool IsFinished { get; }
 
     void OnPlayerConnectionChanged(Guid userId, bool connected);
+
+    /// <summary>
+    /// Called about once a second (under the room's gate) so timed games can move on their own, e.g. when a turn's time runs out.
+    /// Return true if the state changed and must be broadcast.
+    /// </summary>
+    bool Tick() => false;
 }
 
 public class GameStartException(string message) : Exception(message);

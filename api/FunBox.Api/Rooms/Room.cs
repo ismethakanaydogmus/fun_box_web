@@ -23,6 +23,9 @@ public class Room(string code, Guid hostId)
     public string Phase => Session is null ? "lobby" : Session.IsFinished ? "finished" : "playing";
     public DateTimeOffset? EmptySince { get; internal set; }
 
+    /// <summary>What a game keeps between its rounds in this room (e.g. Tabu teams), by game key. Survives EndGame.</summary>
+    public Dictionary<string, object> GameMemory { get; } = [];
+
     /// <summary>Serializes every change to this room and its game session.</summary>
     public SemaphoreSlim Gate { get; } = new(1, 1);
 

@@ -266,4 +266,38 @@ public class RoomManagerTests
         Assert.False(view.Players.Single(p => p.User.Id == a.Id).IsHost);
         Assert.Equal(a.Id, ((Dictionary<string, object>)view.Game!)["me"]);
     }
+
+    private Room PlayingRoom()
+    {
+        var (h, a) = (U("h"), U("a"));
+        var room = RoomWith(h, a);
+        _rooms.SelectGame(room.Code, h.Id, "fake");
+        Assert.Null(_rooms.StartGame(room.Code, h.Id));
+        return room;
+    }
+
+    private static JsonElement P(object o) => JsonSerializer.SerializeToElement(o);
+
+    [Fact]
+    public async Task TickGames_ReturnsOnlyRoomsWhoseSessionChanged()
+    {
+        var (changed, quiet) = (PlayingRoom(), PlayingRoom());
+        await changed.Session!.HandleAsync(changed.HostId, "tickme", P(new { }));
+
+        Assert.Equal([changed], _rooms.TickGames());
+        Assert.Empty(_rooms.TickGames());
+        Assert.NotNull(quiet.Session);
+    }
+
+    [Fact]
+    public async Task GameMemory_SurvivesEndGameAndRestart()
+    {
+        var room = PlayingRoom();
+        await room.Session!.HandleAsync(room.HostId, "remember", P(new { value = "takımlar" }));
+
+        Assert.Null(_rooms.EndGame(room.Code, room.HostId));
+        Assert.Null(_rooms.StartGame(room.Code, room.HostId));
+
+        Assert.Equal("takımlar", room.GameMemory["fake"]);
+    }
 }
