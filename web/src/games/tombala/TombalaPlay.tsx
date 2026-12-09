@@ -7,8 +7,11 @@ import { useGameAction } from '../useGameAction'
 import { TicketGrid } from './TicketGrid'
 import { claimLabel, STAGE_NAMES, type TombalaView } from './types'
 
-/** Counts down locally from the server's remaining time; restarts whenever a new value arrives. */
-function useCountdown(ms: number) {
+/**
+ * Counts down locally from the server's remaining time. Restarts on every new state from the server (`stamp`),
+ * not only when the number changes: two draws in a row both report 3000 ms.
+ */
+function useCountdown(ms: number, stamp: unknown) {
   const [left, setLeft] = useState(ms)
   useEffect(() => {
     const end = Date.now() + ms
@@ -20,7 +23,7 @@ function useCountdown(ms: number) {
       if (rest === 0) clearInterval(id)
     }, 250)
     return () => clearInterval(id)
-  }, [ms])
+  }, [ms, stamp])
   return left
 }
 
@@ -33,8 +36,8 @@ export function TombalaPlay({ view }: { view: TombalaView }) {
   const [showDrawn, setShowDrawn] = useState(false)
   const [confirmEnd, setConfirmEnd] = useState(false)
   const last = d.drawn.at(-1)
-  const cooldown = useCountdown(d.drawCooldownMs)
-  const blocked = useCountdown(d.drawBlockedMs)
+  const cooldown = useCountdown(d.drawCooldownMs, d)
+  const blocked = useCountdown(d.drawBlockedMs, d)
 
   useEffect(() => {
     if (last !== undefined) navigator.vibrate?.(40)
@@ -52,13 +55,14 @@ export function TombalaPlay({ view }: { view: TombalaView }) {
     if (result !== 'ok') toast(result, 'error')
   }
 
-  const drawLabel = d.tombalaWon
-    ? 'Sonuçları göster'
-    : blocked > 0
+  // After Tombala the host's next press ends the game, under the same waits as a draw.
+  const idle = d.tombalaWon ? 'Sonuçları göster' : 'Sayı çek'
+  const drawLabel =
+    blocked > 0
       ? `Çinko bekleniyor (${Math.ceil(blocked / 1000)})`
       : cooldown > 0
-        ? `Sayı çek (${Math.ceil(cooldown / 1000)})`
-        : 'Sayı çek'
+        ? `${idle} (${Math.ceil(cooldown / 1000)})`
+        : idle
 
   return (
     <div className="flex flex-col gap-6 pb-24">
@@ -80,7 +84,7 @@ export function TombalaPlay({ view }: { view: TombalaView }) {
       </section>
 
       {view.isHost && (
-        <Button variant="primary" disabled={!d.tombalaWon && (blocked > 0 || cooldown > 0)} onClick={() => act('draw')}>
+        <Button variant="primary" disabled={blocked > 0 || cooldown > 0} onClick={() => act('draw')}>
           {drawLabel}
         </Button>
       )}

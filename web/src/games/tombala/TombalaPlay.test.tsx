@@ -1,4 +1,4 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeRealtime, renderWith } from '../../test/fakes'
@@ -58,5 +58,27 @@ describe('TombalaPlay', () => {
   it('tells a spectator they are watching', () => {
     show(drawingView({ participant: false, myCards: [] }))
     expect(screen.getByText('Bu elde kartın yok, izliyorsun.')).toBeInTheDocument()
+  })
+
+  it('restarts the draw cooldown on every new state, even when the remaining time is the same', () => {
+    vi.useFakeTimers()
+    try {
+      const rt = fakeRealtime()
+      const view = () => drawingView({ drawCooldownMs: 3000 }, { isHost: true })
+      const { rerender } = render(renderWith(<TombalaPlay view={view()} />, { rt }))
+      act(() => vi.advanceTimersByTime(3300))
+      expect(screen.getByRole('button', { name: 'Sayı çek' })).toBeEnabled()
+
+      rerender(renderWith(<TombalaPlay view={view()} />, { rt }))
+
+      expect(screen.getByRole('button', { name: /Sayı çek/ })).toBeDisabled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('waits out the cooldown before showing the results too', () => {
+    show(drawingView({ tombalaWon: true, drawCooldownMs: 2000 }, { isHost: true }))
+    expect(screen.getByRole('button', { name: /Sonuçları göster/ })).toBeDisabled()
   })
 })
