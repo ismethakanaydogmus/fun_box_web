@@ -7,6 +7,8 @@ namespace FunBox.Api.Games.Tabu;
 public sealed partial class TabuSession
 {
     public static readonly TimeSpan NarratorGrace = TimeSpan.FromSeconds(30);
+    /// <summary>How long a card stays before the next correct/pass/taboo counts: stops scripted taps from draining the deck.</summary>
+    public static readonly TimeSpan MinCardTime = TimeSpan.FromSeconds(1);
     private const string Mask = "✱✱✱✱✱";
     private static readonly CardView Masked = new(Mask, [Mask, Mask, Mask, Mask, Mask]);
 
@@ -16,6 +18,7 @@ public sealed partial class TabuSession
     private TabuCardDto? _card;
     private int _seq, _passesLeft;
     private DateTimeOffset _endsAt;
+    private DateTimeOffset _shownAt;
     private DateTimeOffset? _pausedAt;
     private DateTimeOffset? _unreachableSince; // "ready": when the waiting team last had nobody connected
     private TimeSpan _remainingAtPause;
@@ -60,6 +63,7 @@ public sealed partial class TabuSession
             EndTurn();
             return null;
         }
+        if (Now - _shownAt < MinCardTime) return null; // faster than a person can play: ignore
 
         if (action == "pass" && _passesLeft == 0) return "Pas hakkın bitti.";
         // Draw first: if the draw throws, nothing has been counted and the retry is still valid.
@@ -164,6 +168,7 @@ public sealed partial class TabuSession
             return;
         }
         _card = card;
+        _shownAt = Now;
         _used.Add(card.Id);
         _seq++;
     }

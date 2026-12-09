@@ -1,3 +1,5 @@
+using Microsoft.Extensions.DependencyInjection;
+using FunBox.Api.Data;
 using System.Net;
 using System.Net.Http.Json;
 using FunBox.Api.Common;
@@ -160,5 +162,18 @@ public class AuthTests(ApiFactory api)
         }
 
         Assert.Equal(HttpStatusCode.TooManyRequests, last);
+    }
+
+    [Fact]
+    public async Task Tags_AreNotUniqueSiteWide_SoSignupNeverRunsOutOfTags()
+    {
+        var a = await api.RegisterAsync(Uniq());
+        var b = await api.RegisterAsync(Uniq());
+        using var scope = api.Services.CreateScope();
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var user = await db.Users.FindAsync(b.User.Id);
+        user!.Tag = a.User.Tag;
+
+        await db.SaveChangesAsync(); // two people may share a tag; the username keeps them apart
     }
 }

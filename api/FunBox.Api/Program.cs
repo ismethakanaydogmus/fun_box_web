@@ -92,6 +92,11 @@ builder.Services.AddRateLimiter(o =>
     o.AddPolicy("auth", http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
         _ => new FixedWindowRateLimiterOptions { PermitLimit = authPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
+    // Avatar uploads per signed-in user (each one is a file in storage).
+    var avatarPerMinute = config.GetValue("RateLimit:AvatarPerMinute", 10);
+    o.AddPolicy("avatar", http => RateLimitPartition.GetFixedWindowLimiter(
+        http.User.FindFirst("sub")?.Value ?? http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+        _ => new FixedWindowRateLimiterOptions { PermitLimit = avatarPerMinute, Window = TimeSpan.FromMinutes(1), QueueLimit = 0 }));
     // The register form checks availability while typing; keep that off the login/register budget.
     o.AddPolicy("availability", http => RateLimitPartition.GetFixedWindowLimiter(
         http.Connection.RemoteIpAddress?.ToString() ?? "unknown",
@@ -109,8 +114,8 @@ using (var scope = app.Services.CreateScope())
 
 app.UseForwardedHeaders();
 app.UseCors();
+app.UseAuthentication(); // before the rate limiter, so per-user limits can see who is calling
 app.UseRateLimiter();
-app.UseAuthentication();
 app.UseAuthorization();
 
 // HEAD too: uptime monitors (UptimeRobot free) check with HEAD.

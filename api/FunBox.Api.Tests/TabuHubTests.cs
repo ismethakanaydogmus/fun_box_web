@@ -69,7 +69,7 @@ public class TabuHubTests(ApiFactory api)
         HubClient.WaitFor(() => Tv(c.LastRoom) is { Turn.Seq: var s } v && s == seq ? v : null);
 
     /// <summary>The narrator says ready and gets <paramref name="correct"/> cards right; returns every word and forbidden word shown.</summary>
-    private static async Task<List<string>> NarrateAsync(Table t, int correct)
+    private async Task<List<string>> NarrateAsync(Table t, int correct)
     {
         var shown = new List<string>();
         Assert.Equal("ok", await Act(t.H, "ready"));
@@ -78,7 +78,11 @@ public class TabuHubTests(ApiFactory api)
             var card = (await TurnAt(t.H, seq)).Turn!.Card!;
             shown.Add(card.Word);
             shown.AddRange(card.Forbidden);
-            if (seq <= correct) Assert.Equal("ok", await Act(t.H, "correct", new { seq }));
+            if (seq <= correct)
+            {
+                api.Time.Advance(TabuSession.MinCardTime);
+                Assert.Equal("ok", await Act(t.H, "correct", new { seq }));
+            }
         }
         return shown;
     }
@@ -89,8 +93,10 @@ public class TabuHubTests(ApiFactory api)
         await using var t = await Begun();
         Assert.Equal("ok", await Act(t.H, "ready"));
         var first = (await TurnAt(t.B, 1)).Turn!.Card!.Word;
+        api.Time.Advance(TabuSession.MinCardTime);
         Assert.Equal("ok", await Act(t.H, "correct", new { seq = 1 }));
         var second = (await TurnAt(t.B, 2)).Turn!.Card!.Word;
+        api.Time.Advance(TabuSession.MinCardTime);
         Assert.Equal("ok", await Act(t.B, "taboo", new { seq = 2 }));
         await TurnAt(t.B, 3);
 

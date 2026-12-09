@@ -1,3 +1,4 @@
+using Microsoft.EntityFrameworkCore;
 using System.Text;
 using System.Text.RegularExpressions;
 using FunBox.Api.Auth;
@@ -47,6 +48,7 @@ public static partial class ProfileEndpoints
             var url = await storage.UploadAsync(http.User.UserId(), buffer, ct);
             return await SetAvatar(http, db, storage, log, "upload", url, ct);
         }).DisableAntiforgery()
+          .RequireRateLimiting("avatar")
           // Reject oversized bodies before the form is buffered (the free instance has 512 MB).
           .WithMetadata(new RequestSizeLimitAttribute(MaxRequestBytes));
 
@@ -60,20 +62,35 @@ public static partial class ProfileEndpoints
     private static async Task<IResult> SetAvatar(HttpContext http, AppDbContext db, IAvatarStorage storage, ILogger log,
         string? kind, string? value, CancellationToken ct)
     {
-        var user = await db.Users.FindAsync([http.User.UserId()], ct);
-        if (user is null) return Results.Unauthorized();
-
-        var oldUpload = user.AvatarKind == "upload" ? user.AvatarValue : null;
-        user.AvatarKind = kind;
-        user.AvatarValue = value;
-        await db.SaveChangesAsync(ct);
-
-        if (oldUpload is not null && oldUpload != value)
+        var id = http.User.UserId();
+        var user = await db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == id, ct);
+        if (user is null)
         {
-            try { await storage.DeleteAsync(oldUpload, ct); }
-            catch (Exception e) { log.LogWarning(e, "Eski avatar silinemedi: {Url}", oldUpload); }
+            if (kind == "upload") await TryDelete(storage, log, value!, ct);
+            return Results.Unauthorized();
         }
 
+        // Change it only if nobody changed it since we read it; otherwise a parallel request won and our file must go.
+        var (oldKind, oldValue) = (user.AvatarKind, user.AvatarValue);
+        var changed = await db.Users
+            .Where(u => u.Id == id && u.AvatarKind == oldKind && u.AvatarValue == oldValue)
+            .ExecuteUpdateAsync(s => s.SetProperty(u => u.AvatarKind, kind).SetProperty(u => u.AvatarValue, value), ct);
+        if (changed == 0)
+        {
+            if (kind == "upload") await TryDelete(storage, log, value!, ct);
+            var current = await db.Users.AsNoTracking().FirstAsync(u => u.Id == id, ct);
+            return Results.Ok(current.ToDto());
+        }
+
+        if (oldKind == "upload" && oldValue is not null && oldValue != value) await TryDelete(storage, log, oldValue, ct);
+        user.AvatarKind = kind;
+        user.AvatarValue = value;
         return Results.Ok(user.ToDto());
+    }
+
+    private static async Task TryDelete(IAvatarStorage storage, ILogger log, string url, CancellationToken ct)
+    {
+        try { await storage.DeleteAsync(url, ct); }
+        catch (Exception e) { log.LogWarning(e, "Avatar silinemedi: {Url}", url); }
     }
 }
