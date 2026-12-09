@@ -65,8 +65,10 @@ export function MuhtemelVoting({ view }: { view: MuhtemelView }) {
                   className={`piece press flex min-h-14 items-center gap-2 px-3 py-2 text-left font-semibold ${on ? 'bg-ink! text-card!' : ''}`}
                 >
                   <Avatar user={p.user} size={32} dim={!p.connected} />
-                  <span className="min-w-0 flex-1 truncate">{p.user.username}</span>
-                  {mine && <span className={`text-xs ${on ? 'text-card' : 'text-ink-soft'}`}>Sen</span>}
+                  <span className="flex min-w-0 flex-1 flex-col leading-tight">
+                    <span className="truncate">{p.user.username}</span>
+                    {mine && <span className={`text-xs font-normal ${on ? 'text-card' : 'text-ink-soft'}`}>Sen</span>}
+                  </span>
                 </button>
               )
             })}

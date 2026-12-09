@@ -121,23 +121,19 @@ export function MuhtemelResult({ view }: { view: MuhtemelView }) {
         </ol>
       </section>
 
-      <div className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))]">
-        {finished ? (
-          view.isHost ? (
-            <Button variant="primary" className="w-full" onClick={toLobby}>
-              Lobiye dön
-            </Button>
-          ) : (
-            <p className="text-center text-sm text-ink-soft">Oda sahibi lobiye dönünce yeni oyun seçilir.</p>
-          )
-        ) : view.isHost ? (
-          <Button variant="primary" className="w-full" onClick={() => act('next')}>
-            {last ? 'Sonuçları gör' : 'Sonraki soru'}
-          </Button>
-        ) : (
-          <p className="text-center text-sm text-ink-soft">Oda sahibi sonraki soruya geçecek.</p>
-        )}
-      </div>
+      {view.isHost ? (
+        <Button
+          variant="primary"
+          className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))]"
+          onClick={finished ? toLobby : () => act('next')}
+        >
+          {finished ? 'Lobiye dön' : last ? 'Sonuçları gör' : 'Sonraki soru'}
+        </Button>
+      ) : (
+        <p className="text-center text-sm text-ink-soft">
+          {finished ? 'Oda sahibi lobiye dönünce yeni oyun seçilir.' : 'Oda sahibi sonraki soruya geçecek.'}
+        </p>
+      )}
     </div>
   )
 }
