@@ -300,4 +300,22 @@ public class RoomManagerTests
 
         Assert.Equal("takımlar", room.GameMemory["fake"]);
     }
+
+    [Fact]
+    public async Task CreateRacingJoin_NeverLeavesASeatOutsideTheUsersRoom()
+    {
+        for (var i = 0; i < 300; i++)
+        {
+            var host = U("h");
+            var other = _rooms.Create(host);
+            var me = U("me");
+            using var go = new Barrier(2);
+            var join = Task.Run(() => { go.SignalAndWait(); _rooms.Join(other.Code, me); });
+            var create = Task.Run(() => { go.SignalAndWait(); _rooms.Create(me); });
+            await Task.WhenAll(join, create);
+
+            var mine = _rooms.RoomOf(me.Id);
+            Assert.DoesNotContain(other.Players, p => p.User.Id == me.Id && mine != other.Code);
+        }
+    }
 }

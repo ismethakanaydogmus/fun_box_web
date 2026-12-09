@@ -23,11 +23,18 @@ public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
 
     private readonly ConcurrentDictionary<string, Room> _rooms = new();
     private readonly ConcurrentDictionary<Guid, string> _userRoom = new();
+    // One user's membership changes (create, join, leave) run one at a time, so a seat and _userRoom can't drift apart.
+    private readonly ConcurrentDictionary<Guid, object> _userLocks = new();
     private readonly Dictionary<string, IGameModule> _modules = modules.ToDictionary(m => m.Key);
 
     public IEnumerable<string> GameKeys => _modules.Keys;
 
     public Room Create(UserDto host)
+    {
+        lock (UserLock(host.Id)) return CreateLocked(host);
+    }
+
+    private Room CreateLocked(UserDto host)
     {
         LeaveCurrent(host.Id);
         while (true)
@@ -48,6 +55,11 @@ public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
 
     /// <summary>Adds the user (or reconnects their seat) and marks them connected.</summary>
     public JoinResult Join(string code, UserDto user)
+    {
+        lock (UserLock(user.Id)) return JoinLocked(code, user);
+    }
+
+    private JoinResult JoinLocked(string code, UserDto user)
     {
         if (!_rooms.TryGetValue(code, out var room)) return JoinResult.NotFound;
         if (RoomOf(user.Id) is { } current && current != code) LeaveCurrent(user.Id);
@@ -91,6 +103,11 @@ public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
 
     public void Leave(string code, Guid userId)
     {
+        lock (UserLock(userId)) LeaveLocked(code, userId);
+    }
+
+    private void LeaveLocked(string code, Guid userId)
+    {
         if (!_rooms.TryGetValue(code, out var room)) return;
         Locked(room, () =>
         {
@@ -98,6 +115,8 @@ public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
             return 0;
         });
     }
+
+    private object UserLock(Guid userId) => _userLocks.GetOrAdd(userId, _ => new object());
 
     public bool SelectGame(string code, Guid byUserId, string gameKey)
     {
@@ -179,9 +198,10 @@ public class RoomManager(TimeProvider time, IEnumerable<IGameModule> modules)
         return result;
     }
 
+    /// <summary>Caller holds the user's lock.</summary>
     private void LeaveCurrent(Guid userId)
     {
-        if (RoomOf(userId) is { } code) Leave(code, userId);
+        if (RoomOf(userId) is { } code) LeaveLocked(code, userId);
     }
 
     /// <summary>Caller holds the room's gate.</summary>
