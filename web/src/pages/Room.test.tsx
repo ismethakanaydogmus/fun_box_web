@@ -12,7 +12,7 @@ beforeEach(() => {
   vi.stubGlobal(
     'fetch',
     vi.fn(async (url: string) =>
-      url.endsWith('/api/me') ? Response.json(me) : Response.json({ friends: [], incoming: [], outgoing: [] }),
+      url.endsWith('/api/auth/refresh') ? Response.json({ token: 't', user: me }) : Response.json({ friends: [], incoming: [], outgoing: [] }),
     ),
   )
 })
@@ -44,6 +44,13 @@ describe('Room', () => {
     render(renderWith(<Room />, { rt, path: '/oda/11111111', route: '/oda/:code' }))
 
     expect(await screen.findByText('Oda dolu')).toBeInTheDocument()
+  })
+
+  it('asks to wait after too many join attempts', async () => {
+    const rt = fakeRealtime({ invoke: vi.fn().mockResolvedValue('tooMany') })
+    render(renderWith(<Room />, { rt, path: '/oda/11111111', route: '/oda/:code' }))
+
+    expect(await screen.findByText('Çok fazla deneme')).toBeInTheDocument()
   })
 
   it('lets the host start the selected game and shows a refusal', async () => {

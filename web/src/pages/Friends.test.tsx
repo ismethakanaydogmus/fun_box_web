@@ -9,7 +9,7 @@ const me = user('ali', 4821)
 
 function mockServer() {
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
-    if (url.endsWith('/api/me')) return Response.json(me)
+    if (url.endsWith('/api/auth/refresh')) return Response.json({ token: 't', user: me })
     if (url.endsWith('/api/friends')) return Response.json({ friends: [], incoming: [], outgoing: [] })
     if (url.endsWith('/api/friends/requests') && init?.method === 'POST') return Response.json({ result: 'Sent' })
     return Response.json({ error: 'unexpected' }, { status: 500 })
@@ -35,7 +35,7 @@ describe('Friends', () => {
     await userEvent.click(screen.getByRole('button', { name: 'İstek gönder' }))
 
     await waitFor(() => expect(screen.getByText('İstek gönderildi')).toBeInTheDocument())
-    const post = fetch.mock.calls.find(([, init]) => init?.method === 'POST')!
+    const post = fetch.mock.calls.find(([url, init]) => url.endsWith('/api/friends/requests') && init?.method === 'POST')!
     expect(JSON.parse(post[1]!.body as string)).toEqual({ username: 'veli', tag: 1234 })
   })
 

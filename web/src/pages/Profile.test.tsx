@@ -13,7 +13,7 @@ function mockServer(initial: AvatarDto) {
   let avatar = initial
   const fetch = vi.fn(async (url: string, init?: RequestInit) => {
     const method = init?.method ?? 'GET'
-    if (url.endsWith('/api/me') && method === 'GET') return Response.json({ ...baseUser, avatar })
+    if (url.endsWith('/api/auth/refresh') && method === 'POST') return Response.json({ token: 't', user: { ...baseUser, avatar } })
     if (url.endsWith('/api/me/avatar/preset') && method === 'PUT') {
       avatar = { kind: 'preset', value: JSON.parse(init!.body as string).key }
       return Response.json({ ...baseUser, avatar })
