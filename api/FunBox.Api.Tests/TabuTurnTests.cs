@@ -28,6 +28,13 @@ public class TabuTurnTests
 
     private static int Seq(TabuTable t) => t.View(t.Host).Turn!.Seq;
 
+    /// <summary>A turn action at human pace: the card has been on screen for the minimum time.</summary>
+    private static Task<string?> Press(TabuTable t, UserDto user, string action, object payload)
+    {
+        t.Time.Advance(TabuSession.MinCardTime);
+        return t.Act(user, action, payload);
+    }
+
     private static void TimeUp(TabuTable t, int seconds = 60)
     {
         t.Time.Advance(TimeSpan.FromSeconds(seconds));
@@ -37,7 +44,7 @@ public class TabuTurnTests
     private static async Task PlayTurn(TabuTable t, int correct = 0)
     {
         var n = await StartTurn(t);
-        for (var i = 0; i < correct; i++) Assert.Null(await t.Act(n, "correct", new { seq = Seq(t) }));
+        for (var i = 0; i < correct; i++) Assert.Null(await Press(t, n, "correct", new { seq = Seq(t) }));
         TimeUp(t);
     }
 
@@ -46,7 +53,7 @@ public class TabuTurnTests
     {
         var t = new TabuTable(3);
         Assert.Equal("Oyun henüz başlamadı.", await t.Act(t.Host, "ready"));
-        Assert.Equal("Oyun henüz başlamadı.", await t.Act(t.Host, "correct", new { seq = 1 }));
+        Assert.Equal("Oyun henüz başlamadı.", await Press(t, t.Host, "correct", new { seq = 1 }));
     }
 
     [Fact]
@@ -56,7 +63,7 @@ public class TabuTurnTests
         Assert.True(t.View(t.Host).Ready!.IsMe);
         Assert.False(t.View(t[1]).Ready!.IsMe);
         Assert.Equal("Sıra sende değil.", await t.Act(t[1], "ready"));
-        Assert.Equal("Şu an anlatım yok.", await t.Act(t.Host, "correct", new { seq = 1 }));
+        Assert.Equal("Şu an anlatım yok.", await Press(t, t.Host, "correct", new { seq = 1 }));
 
         Assert.Null(await t.Act(t.Host, "ready"));
 
@@ -100,9 +107,9 @@ public class TabuTurnTests
     {
         var t = await Game();
         await StartTurn(t);
-        Assert.Equal("Bunu yalnızca anlatıcı yapabilir.", await t.Act(t[1], "correct", new { seq = 1 }));
+        Assert.Equal("Bunu yalnızca anlatıcı yapabilir.", await Press(t, t[1], "correct", new { seq = 1 }));
 
-        Assert.Null(await t.Act(t.Host, "correct", new { seq = 1 }));
+        Assert.Null(await Press(t, t.Host, "correct", new { seq = 1 }));
 
         var v = t.View(t.Host);
         Assert.Equal(1, v.Teams[0].Score);
@@ -115,9 +122,9 @@ public class TabuTurnTests
         var t = await Game(settings: new { turnSeconds = 60, passes = 1, goal = "score", target = 30 });
         await StartTurn(t);
 
-        Assert.Null(await t.Act(t.Host, "pass", new { seq = 1 }));
+        Assert.Null(await Press(t, t.Host, "pass", new { seq = 1 }));
         Assert.Equal((0, 1), (t.View(t.Host).Turn!.PassesLeft, t.View(t.Host).Turn!.Passed));
-        Assert.Equal("Pas hakkın bitti.", await t.Act(t.Host, "pass", new { seq = 2 }));
+        Assert.Equal("Pas hakkın bitti.", await Press(t, t.Host, "pass", new { seq = 2 }));
         Assert.Equal(0, t.View(t.Host).Teams[0].Score);
     }
 
@@ -127,11 +134,11 @@ public class TabuTurnTests
         const string onlyOpponents = "Tabu'ya yalnızca rakip takım basabilir.";
         var t = await Game(others: 4);
         await StartTurn(t);
-        Assert.Equal(onlyOpponents, await t.Act(t[1], "taboo", new { seq = 1 }));
-        Assert.Equal(onlyOpponents, await t.Act(t.Host, "taboo", new { seq = 1 }));
-        Assert.Equal(onlyOpponents, await t.Act(t[4], "taboo", new { seq = 1 }));
+        Assert.Equal(onlyOpponents, await Press(t, t[1], "taboo", new { seq = 1 }));
+        Assert.Equal(onlyOpponents, await Press(t, t.Host, "taboo", new { seq = 1 }));
+        Assert.Equal(onlyOpponents, await Press(t, t[4], "taboo", new { seq = 1 }));
 
-        Assert.Null(await t.Act(t[2], "taboo", new { seq = 1 }));
+        Assert.Null(await Press(t, t[2], "taboo", new { seq = 1 }));
 
         var v = t.View(t.Host);
         Assert.Equal(-1, v.Teams[0].Score);
@@ -144,9 +151,9 @@ public class TabuTurnTests
         var t = await Game();
         await StartTurn(t);
 
-        Assert.Null(await t.Act(t[2], "taboo", new { seq = 1 }));
-        Assert.Null(await t.Act(t[3], "taboo", new { seq = 1 }));
-        Assert.Null(await t.Act(t[2], "taboo", new { seq = 1 }));
+        Assert.Null(await Press(t, t[2], "taboo", new { seq = 1 }));
+        Assert.Null(await Press(t, t[3], "taboo", new { seq = 1 }));
+        Assert.Null(await Press(t, t[2], "taboo", new { seq = 1 }));
 
         var v = t.View(t.Host);
         Assert.Equal(-1, v.Teams[0].Score);
@@ -159,10 +166,10 @@ public class TabuTurnTests
         var t = await Game();
         await StartTurn(t);
 
-        Assert.Null(await t.Act(t.Host, "correct", new { seq = 1 }));
-        Assert.Null(await t.Act(t.Host, "correct", new { seq = 1 }));
-        Assert.Null(await t.Act(t.Host, "pass", new { seq = 7 }));
-        Assert.Null(await t.Act(t.Host, "correct", new { }));
+        Assert.Null(await Press(t, t.Host, "correct", new { seq = 1 }));
+        Assert.Null(await Press(t, t.Host, "correct", new { seq = 1 }));
+        Assert.Null(await Press(t, t.Host, "pass", new { seq = 7 }));
+        Assert.Null(await Press(t, t.Host, "correct", new { }));
 
         var v = t.View(t.Host);
         Assert.Equal(1, v.Teams[0].Score);
@@ -174,10 +181,10 @@ public class TabuTurnTests
     {
         var t = await Game();
         await StartTurn(t);
-        Assert.Null(await t.Act(t.Host, "correct", new { seq = 1 }));
-        Assert.Null(await t.Act(t.Host, "pass", new { seq = 2 }));
-        Assert.Null(await t.Act(t[2], "taboo", new { seq = 3 }));
-        t.Time.Advance(TimeSpan.FromSeconds(59));
+        Assert.Null(await Press(t, t.Host, "correct", new { seq = 1 }));
+        Assert.Null(await Press(t, t.Host, "pass", new { seq = 2 }));
+        Assert.Null(await Press(t, t[2], "taboo", new { seq = 3 }));
+        t.Time.Advance(TimeSpan.FromSeconds(59) - 3 * TabuSession.MinCardTime); // the three presses took 3 s
         Assert.False(t.Session.Tick());
 
         TimeUp(t, 1);
@@ -269,10 +276,10 @@ public class TabuTurnTests
         var t = await Game();
         await StartTurn(t);
         t.Cards.Fail = true;
-        await Assert.ThrowsAsync<InvalidOperationException>(() => t.Act(t.Host, "correct", new { seq = 1 }));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => Press(t, t.Host, "correct", new { seq = 1 }));
         t.Cards.Fail = false;
 
-        Assert.Null(await t.Act(t.Host, "correct", new { seq = 1 }));
+        Assert.Null(await Press(t, t.Host, "correct", new { seq = 1 }));
 
         var v = t.View(t.Host);
         Assert.Equal((1, 1, "Kelime2"), (v.Teams[0].Score, v.Turn!.Correct, v.Turn.Card!.Word));
@@ -389,11 +396,27 @@ public class TabuTurnTests
     {
         var t = await Game(cards: 2);
         await StartTurn(t);
-        Assert.Null(await t.Act(t.Host, "correct", new { seq = 1 }));
+        Assert.Null(await Press(t, t.Host, "correct", new { seq = 1 }));
 
-        Assert.Null(await t.Act(t.Host, "correct", new { seq = 2 }));
+        Assert.Null(await Press(t, t.Host, "correct", new { seq = 2 }));
 
         Assert.True(t.Session.IsFinished);
         Assert.Equal([0], t.View(t.Host).Finished!.Winners);
+    }
+
+    [Fact]
+    public async Task ScriptedPresses_OnlyOnePerCardPerSecond()
+    {
+        var t = await Game();
+        await StartTurn(t);
+        t.Time.Advance(TabuSession.MinCardTime);
+
+        for (var s = 1; s <= 50; s++) Assert.Null(await t.Act(t[2], "taboo", new { seq = s }));
+
+        var v = t.View(t.Host);
+        Assert.Equal((-1, 1, 2), (v.Teams[0].Score, v.Turn!.Taboo, v.Turn.Seq));
+        t.Time.Advance(TabuSession.MinCardTime);
+        Assert.Null(await t.Act(t[2], "taboo", new { seq = 2 }));
+        Assert.Equal(-2, t.View(t.Host).Teams[0].Score);
     }
 }
