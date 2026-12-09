@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { Tabu } from '../games/tabu/Tabu'
 import { Tombala } from '../games/tombala/Tombala'
 import { useAuth } from '../lib/auth'
 import { useRealtime } from '../lib/realtime'
@@ -15,12 +16,13 @@ import { useToast } from '../ui/Toast'
 type JoinState = 'joining' | 'ok' | 'notFound' | 'full' | 'error'
 
 const GAMES = [
-  { key: 'tabu', name: 'Tabu', blurb: 'Takımlar halinde, yasaklı kelimeleri kullanmadan anlat.', ready: false },
+  { key: 'tabu', name: 'Tabu', blurb: 'Takımlar halinde, yasaklı kelimeleri kullanmadan anlat.', ready: true },
   { key: 'tombala', name: 'Tombala', blurb: 'Kartını al, sayılar çekilsin, ilk çinkoyu kap.', ready: true },
 ]
 
 /** The game screen for the room's selected game; each game owns everything it shows. */
 const GAME_SCREENS: Record<string, (room: RoomView) => ReactNode> = {
+  tabu: (room) => <Tabu room={room} />,
   tombala: (room) => <Tombala room={room} />,
 }
 
