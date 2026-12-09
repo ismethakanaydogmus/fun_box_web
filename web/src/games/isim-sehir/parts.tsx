@@ -17,7 +17,7 @@ export function Choice({
     <Button
       aria-pressed={pressed}
       disabled={disabled}
-      className={`min-h-12 px-3 ${pressed ? 'bg-ink! text-card!' : ''}`}
+      className={`min-h-12 px-3 ${pressed ? 'bg-ink! text-card! disabled:opacity-100' : ''}`}
       onClick={onClick}
     >
       {children}
