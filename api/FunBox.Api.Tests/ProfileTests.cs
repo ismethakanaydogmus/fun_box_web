@@ -119,4 +119,31 @@ public class ProfileTests(ApiFactory api)
         Assert.Equal(new AvatarDto("none", null), user!.Avatar);
         Assert.Contains(up.Avatar.Value, api.Avatars.Deleted);
     }
+
+    [Fact]
+    public async Task ConcurrentUploads_LeaveNoOrphanedFiles()
+    {
+        var (c, _) = await NewUser();
+        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => c.PostAsync("/api/me/avatar/upload", File(Webp()))));
+        Assert.All(responses, r => Assert.Equal(HttpStatusCode.OK, r.StatusCode));
+        var me = (await c.GetFromJsonAsync<UserDto>("/api/me"))!;
+        var prefix = me.Avatar.Value![..me.Avatar.Value!.LastIndexOf('/')];
+
+        var uploaded = api.Avatars.Uploaded.Where(u => u.StartsWith(prefix)).ToList();
+        var kept = uploaded.Where(u => !api.Avatars.Deleted.Contains(u)).ToList();
+
+        Assert.Equal(8, uploaded.Count);
+        Assert.Equal([me.Avatar.Value], kept); // every file but the current avatar was deleted
+    }
+
+    [Fact]
+    public async Task Upload_IsRateLimitedPerUser()
+    {
+        var (c, _) = await NewUser();
+        var codes = new List<HttpStatusCode>();
+        for (var i = 0; i < 11; i++) codes.Add((await c.PostAsync("/api/me/avatar/upload", File(Webp()))).StatusCode);
+
+        Assert.All(codes.Take(10), s => Assert.Equal(HttpStatusCode.OK, s));
+        Assert.Equal(HttpStatusCode.TooManyRequests, codes[10]);
+    }
 }
