@@ -30,7 +30,9 @@ public sealed partial class IsimSehirSession
     private string? HandleRound(Guid userId, string action, JsonElement payload)
     {
         if (Stage == "setup") return "Oyun henüz başlamadı.";
-        Tick(); // a late tap is judged against the clock, not against when the tick last ran
+        // A late tap is judged against the clock, not against when the tick last ran. If that moves the stage on,
+        // the tap itself is refused (and a refusal isn't broadcast), so the next tick must broadcast it.
+        if (Advance()) _unbroadcast = true;
         return action switch
         {
             "answer" => Answer(userId, payload),
@@ -186,9 +188,20 @@ public sealed partial class IsimSehirSession
         return _playing.Where(id => _totals[id] == best).ToList();
     }
 
-    public bool Tick()
+    /// <summary>A stage change made while handling an action, not yet broadcast.</summary>
+    private bool _unbroadcast;
+
+    /// <summary>Moves the stage on if its time is up (or everyone finished scoring). Returns true if it changed.</summary>
+    private bool Advance()
     {
         var locked = CloseIfTimeUp();
         return CloseScoringIfDone() || locked;
+    }
+
+    public bool Tick()
+    {
+        var changed = Advance() || _unbroadcast;
+        _unbroadcast = false;
+        return changed;
     }
 }

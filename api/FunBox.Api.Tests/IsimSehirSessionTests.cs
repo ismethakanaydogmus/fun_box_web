@@ -70,18 +70,18 @@ public class IsimSehirSessionTests
     }
 
     [Fact]
-    public async Task Letters_NeverRepeatInAGame()
+    public async Task HardLetters_ComeUpOnlyWhenTurnedOn()
     {
         var seen = new HashSet<char>();
-        for (var game = 0; game < 20; game++)
+        for (var game = 0; game < 200; game++)
         {
             var t = new IsimSehirTable();
-            await t.Begin(Settings(rounds: 10, hard: ["J", "V"]));
+            await t.Begin(Settings(hard: ["J", "V"]));
             seen.Add(t.V.Letter!.Value);
-            Assert.Single(t.Session.LettersUsed);
         }
-        // across many games every letter can come up, including the opted-in hard ones
-        Assert.True(seen.Count > 10);
+        // (26/28)^200 ≈ 4e-7: with both on, J or V shows up
+        Assert.True(seen.Contains('J') || seen.Contains('V'));
+        Assert.DoesNotContain('Ğ', seen);
     }
 
     [Fact]
@@ -474,5 +474,35 @@ public class IsimSehirSessionTests
 
         Assert.Equal([t[1].Id], t.V.Winners);
         Assert.Equal(50, t.V.Players.Single(p => p.User.Id == t[1].Id).Total);
+    }
+
+    // ---------- Final review fixes ----------
+
+    [Fact]
+    public async Task LateAnswer_LocksTheRound_AndTheNextTickBroadcastsIt()
+    {
+        var t = new IsimSehirTable();
+        await t.Begin();
+        t.Time.Advance(TimeSpan.FromSeconds(90));
+
+        Assert.Equal("Süre doldu.", await t.Act(t.Host, "answer", A(t, "isim", W(t)))); // refused: the hub won't broadcast
+
+        Assert.True(t.Session.Tick()); // so the clock must
+        Assert.False(t.Session.Tick());
+    }
+
+    [Fact]
+    public async Task LateScore_ClosesScoring_AndTheNextTickBroadcastsIt()
+    {
+        var t = new IsimSehirTable();
+        await t.Begin();
+        Assert.Null(await t.Act(t.Host, "answer", A(t, "isim", W(t))));
+        Lock(t);
+        t.Time.Advance(TimeSpan.FromSeconds(60));
+
+        Assert.Equal("Şu an puanlama yok.", await t.Act(t.Host, "score", S(t, "isim", 10)));
+
+        Assert.Equal("result", t.V.Stage);
+        Assert.True(t.Session.Tick());
     }
 }
