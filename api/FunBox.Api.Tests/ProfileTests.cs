@@ -69,6 +69,22 @@ public class ProfileTests(ApiFactory api)
     }
 
     [Fact]
+    public async Task UploadAvatar_Jpeg_IsAccepted_AndStoredAsJpeg()
+    {
+        // iPhone Safari can't encode WebP, so the phone sends a JPEG instead.
+        var (c, _) = await NewUser();
+        var jpeg = new byte[64];
+        new byte[] { 0xFF, 0xD8, 0xFF, 0xE0 }.CopyTo(jpeg, 0);
+
+        var res = await c.PostAsync("/api/me/avatar/upload", File(jpeg, "image/jpeg"));
+
+        Assert.Equal(HttpStatusCode.OK, res.StatusCode);
+        var user = await res.Content.ReadFromJsonAsync<UserDto>();
+        Assert.EndsWith(".jpg", user!.Avatar.Value);
+        Assert.Contains(user.Avatar.Value, api.Avatars.Uploaded);
+    }
+
+    [Fact]
     public async Task UploadAvatar_InvalidFile_Returns400_KeepsOld()
     {
         var (c, _) = await NewUser();

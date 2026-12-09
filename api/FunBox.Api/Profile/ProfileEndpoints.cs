@@ -41,11 +41,11 @@ public static partial class ProfileEndpoints
 
             await using var buffer = new MemoryStream();
             await file.CopyToAsync(buffer, ct);
-            if (!IsWebp(buffer.GetBuffer().AsSpan(0, (int)buffer.Length)))
+            if (AvatarFormat.Detect(buffer.GetBuffer().AsSpan(0, (int)buffer.Length)) is not { } format)
                 return Results.BadRequest(new ErrorResponse("Fotoğraf biçimi desteklenmiyor."));
 
             buffer.Position = 0;
-            var url = await storage.UploadAsync(http.User.UserId(), buffer, ct);
+            var url = await storage.UploadAsync(http.User.UserId(), buffer, format, ct);
             return await SetAvatar(http, db, storage, log, "upload", url, ct);
         }).DisableAntiforgery()
           .RequireRateLimiting("avatar")
@@ -56,8 +56,6 @@ public static partial class ProfileEndpoints
             await SetAvatar(http, db, storage, log, null, null, ct));
     }
 
-    private static bool IsWebp(ReadOnlySpan<byte> b) =>
-        b.Length >= 12 && b[..4].SequenceEqual("RIFF"u8) && b[8..12].SequenceEqual("WEBP"u8);
 
     private static async Task<IResult> SetAvatar(HttpContext http, AppDbContext db, IAvatarStorage storage, ILogger log,
         string? kind, string? value, CancellationToken ct)

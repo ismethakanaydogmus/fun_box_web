@@ -33,7 +33,7 @@ public class SupabaseAvatarStorageTests
         var (storage, rec) = Create();
         var userId = Guid.NewGuid();
 
-        var url = await storage.UploadAsync(userId, new MemoryStream([1, 2, 3]), default);
+        var url = await storage.UploadAsync(userId, new MemoryStream([1, 2, 3]), AvatarFormat.Webp, default);
 
         var req = Assert.Single(rec.Requests);
         Assert.Equal(HttpMethod.Post, req.Method);
@@ -43,6 +43,18 @@ public class SupabaseAvatarStorageTests
         Assert.Equal("Bearer secret-key", req.Headers.Authorization!.ToString());
         Assert.Equal("image/webp", req.Content!.Headers.ContentType!.MediaType);
         Assert.Equal(url.Replace("/object/public/avatars/", "/object/avatars/"), req.RequestUri.ToString());
+    }
+
+    [Fact]
+    public async Task Upload_Jpeg_UsesJpgPathAndType()
+    {
+        var (storage, rec) = Create();
+
+        await storage.UploadAsync(Guid.NewGuid(), new MemoryStream([1, 2, 3]), AvatarFormat.Jpeg, default);
+
+        var req = Assert.Single(rec.Requests);
+        Assert.EndsWith(".jpg", req.RequestUri!.ToString());
+        Assert.Equal("image/jpeg", req.Content!.Headers.ContentType!.MediaType);
     }
 
     [Fact]
