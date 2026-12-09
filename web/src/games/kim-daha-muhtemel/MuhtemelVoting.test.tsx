@@ -75,3 +75,20 @@ it('a spectator sees the question without buttons', async () => {
   expect(await screen.findByText('Bu soruyu izliyorsun.')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'ayse' })).not.toBeInTheDocument()
 })
+
+it('a refused vote rolls back to the server vote', async () => {
+  const rt = fakeRealtime({ invoke: vi.fn().mockResolvedValue('Süre doldu.') as ReturnType<typeof fakeRealtime>['invoke'] })
+  await show(votingView({ myVote: can.id }), rt)
+  await userEvent.click(screen.getByRole('button', { name: 'ayse' }))
+
+  expect(await screen.findByRole('button', { name: 'can' })).toHaveAttribute('aria-pressed', 'true')
+  expect(screen.getByRole('button', { name: 'ayse' })).toHaveAttribute('aria-pressed', 'false')
+})
+
+it('a new question clears my pick', async () => {
+  const rt = fakeRealtime()
+  const { rerender } = await show(votingView(), rt)
+  await userEvent.click(screen.getByRole('button', { name: 'ayse' }))
+  rerender(renderWith(<MuhtemelVoting view={votingView({ round: 2 })} />, { rt }))
+  expect(screen.getByRole('button', { name: 'ayse' })).toHaveAttribute('aria-pressed', 'false')
+})

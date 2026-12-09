@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../../lib/auth'
 import { Avatar } from '../../ui/Avatar'
 import { useCountdown } from '../useCountdown'
@@ -13,20 +13,19 @@ export function MuhtemelVoting({ view }: { view: MuhtemelView }) {
   const { user } = useAuth()
   const act = useGameAction()
   const left = useCountdown(view.remainingMs, view)
-  const [picked, setPicked] = useState(view.myVote)
+  // A tap shows at once; it stands until the server's vote changes (the echo, or another tab) or the round moves on.
+  const [local, setLocal] = useState<{ server: string | null; round: number; target: string } | null>(null)
+  const picked = local && local.server === view.myVote && local.round === view.round ? local.target : view.myVote
   useWakeLock(true)
-
-  // The server's answer wins: a refused vote rolls back, a vote from another tab shows up.
-  useEffect(() => setPicked(view.myVote), [view.myVote, view.round])
 
   const total = view.settings.seconds * 1000
   const hurry = left <= HURRY_MS
 
   async function vote(target: string) {
     if (target === picked) return
-    setPicked(target)
+    setLocal({ server: view.myVote, round: view.round, target })
     navigator.vibrate?.(30)
-    if (!(await act('vote', { round: view.round, target }))) setPicked(view.myVote)
+    if (!(await act('vote', { round: view.round, target }))) setLocal(null)
   }
 
   return (

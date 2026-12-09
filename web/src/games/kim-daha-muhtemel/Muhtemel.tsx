@@ -1,4 +1,5 @@
 import type { RoomView } from '../../lib/types'
+import { MuhtemelResult } from './MuhtemelResult'
 import { MuhtemelSetup } from './MuhtemelSetup'
 import { MuhtemelVoting } from './MuhtemelVoting'
 import type { MuhtemelView } from './types'
@@ -13,6 +14,6 @@ export function Muhtemel({ room }: { room: RoomView }) {
     case 'voting':
       return <MuhtemelVoting view={view} />
     default:
-      return null
+      return <MuhtemelResult view={view} />
   }
 }
