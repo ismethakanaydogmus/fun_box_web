@@ -17,6 +17,7 @@ public sealed partial class TabuSession
     private int _seq, _passesLeft;
     private DateTimeOffset _endsAt;
     private DateTimeOffset? _pausedAt;
+    private DateTimeOffset? _unreachableSince; // "ready": when the waiting team last had nobody connected
     private TimeSpan _remainingAtPause;
     private List<string> _correct = [], _passed = [], _taboo = [];
     private TurnSummary? _last;
@@ -60,6 +61,9 @@ public sealed partial class TabuSession
             return null;
         }
 
+        if (action == "pass" && _passesLeft == 0) return "Pas hakkın bitti.";
+        // Draw first: if the draw throws, nothing has been counted and the retry is still valid.
+        var next = await DrawAsync();
         switch (action)
         {
             case "correct":
@@ -67,7 +71,6 @@ public sealed partial class TabuSession
                 _teams[_teamTurn].Score++;
                 break;
             case "pass":
-                if (_passesLeft == 0) return "Pas hakkın bitti.";
                 _passesLeft--;
                 _passed.Add(_card!.Word);
                 break;
@@ -76,7 +79,7 @@ public sealed partial class TabuSession
                 _teams[_teamTurn].Score--;
                 break;
         }
-        await NextCardAsync();
+        ShowCard(next);
         return null;
     }
 
@@ -103,12 +106,16 @@ public sealed partial class TabuSession
             if (over) EndTurn();
             return over;
         }
-        // Nobody on the next team can narrate: their turn passes, so the game doesn't wait forever.
+        // Nobody on the next team can narrate: after the same grace a narrator gets, their turn passes,
+        // so a brief drop doesn't cost a turn and the game doesn't wait forever.
         if (Stage == "ready" && NextNarrator(_teams[_teamTurn]) is null && _teams.Any(t => NextNarrator(t) is not null))
         {
+            _unreachableSince ??= Now;
+            if (Now - _unreachableSince < NarratorGrace) return false;
             AdvanceTeam();
             return true;
         }
+        _unreachableSince = null;
         return false;
     }
 
@@ -126,6 +133,7 @@ public sealed partial class TabuSession
 
     private async Task<string?> StartTurnAsync(Guid narrator)
     {
+        var first = await DrawAsync(); // before any state changes, so a failed draw leaves "ready" intact
         var team = _teams[_teamTurn];
         team.Cursor = (team.Members.IndexOf(narrator) + 1) % team.Members.Count;
         _narrator = narrator;
@@ -135,22 +143,28 @@ public sealed partial class TabuSession
         _pausedAt = null;
         _endsAt = Now + TimeSpan.FromSeconds(_settings.TurnSeconds);
         Stage = "turn";
-        await NextCardAsync();
+        ShowCard(first);
         return null;
     }
 
-    private async Task NextCardAsync()
+    private Task<TabuCardDto?> DrawAsync()
     {
         var present = Present();
         var players = _teams.SelectMany(t => t.Members).Where(present.Contains).ToList();
-        _card = await _cards.DrawAsync(players, _used);
-        if (_card is null)
+        return _cards.DrawAsync(players, _used);
+    }
+
+    private void ShowCard(TabuCardDto? card)
+    {
+        if (card is null)
         {
+            _card = null;
             EndTurn();
             Finish();
             return;
         }
-        _used.Add(_card.Id);
+        _card = card;
+        _used.Add(card.Id);
         _seq++;
     }
 
@@ -165,6 +179,7 @@ public sealed partial class TabuSession
     private void AdvanceTeam()
     {
         Stage = "ready";
+        _unreachableSince = null;
         if (++_teamTurn < _teams.Count) return;
         _teamTurn = 0;
         var done = _settings.Goal == "score" ? _teams.Any(t => t.Score >= _settings.Target) : Round >= _settings.Target;

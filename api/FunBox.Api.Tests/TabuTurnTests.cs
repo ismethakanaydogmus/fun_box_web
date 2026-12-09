@@ -227,17 +227,67 @@ public class TabuTurnTests
     }
 
     [Fact]
-    public async Task TeamWithNobodyConnected_IsSkipped()
+    public async Task TeamWithNobodyConnected_IsSkippedAfterGrace()
     {
         var t = await Game();
         await PlayTurn(t);
         t.SetConnected(t[2], false);
         t.SetConnected(t[3], false);
 
+        Assert.False(t.Session.Tick());
+        t.Time.Advance(TabuSession.NarratorGrace - TimeSpan.FromSeconds(1));
+        Assert.False(t.Session.Tick());
+        Assert.Equal(1, t.View(t.Host).Ready!.Team);
+        t.Time.Advance(TimeSpan.FromSeconds(1));
         Assert.True(t.Session.Tick());
 
         Assert.Equal((0, "p1"), (t.View(t.Host).Ready!.Team, NextNarrator(t).Username));
         Assert.Equal(2, t.Session.Round);
+    }
+
+    [Fact]
+    public async Task TeamReconnectingWithinGrace_KeepsItsTurn()
+    {
+        var t = await Game();
+        await PlayTurn(t);
+        t.SetConnected(t[2], false);
+        t.SetConnected(t[3], false);
+        Assert.False(t.Session.Tick());
+        t.Time.Advance(TimeSpan.FromSeconds(20));
+        t.SetConnected(t[2], true);
+        Assert.False(t.Session.Tick());
+        t.SetConnected(t[2], false);
+        t.Time.Advance(TimeSpan.FromSeconds(20));
+
+        Assert.False(t.Session.Tick());
+        Assert.Equal(1, t.View(t.Host).Ready!.Team);
+    }
+
+    [Fact]
+    public async Task DrawFailure_MidTurn_DoesNotCountTheCardTwice()
+    {
+        var t = await Game();
+        await StartTurn(t);
+        t.Cards.Fail = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => t.Act(t.Host, "correct", new { seq = 1 }));
+        t.Cards.Fail = false;
+
+        Assert.Null(await t.Act(t.Host, "correct", new { seq = 1 }));
+
+        var v = t.View(t.Host);
+        Assert.Equal((1, 1, "Kelime2"), (v.Teams[0].Score, v.Turn!.Correct, v.Turn.Card!.Word));
+    }
+
+    [Fact]
+    public async Task DrawFailure_AtReady_LeavesTheTeamReady()
+    {
+        var t = await Game();
+        t.Cards.Fail = true;
+        await Assert.ThrowsAsync<InvalidOperationException>(() => t.Act(t.Host, "ready"));
+
+        var v = t.View(t.Host);
+        Assert.Null(v.Turn);
+        Assert.Equal("host", v.Ready!.Narrator.Username);
     }
 
     [Fact]
