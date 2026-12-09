@@ -8,10 +8,10 @@ public class FakeAvatarStorage : IAvatarStorage
     public ConcurrentBag<string> Uploaded { get; } = [];
     public ConcurrentBag<string> Deleted { get; } = [];
 
-    public async Task<string> UploadAsync(Guid userId, Stream webp, CancellationToken ct)
+    public async Task<string> UploadAsync(Guid userId, Stream image, AvatarFormat format, CancellationToken ct)
     {
-        await webp.CopyToAsync(Stream.Null, ct);
-        var url = $"https://fake.storage/avatars/{userId}/{Guid.NewGuid()}.webp";
+        await image.CopyToAsync(Stream.Null, ct);
+        var url = $"https://fake.storage/avatars/{userId}/{Guid.NewGuid()}.{format.Extension}";
         Uploaded.Add(url);
         return url;
     }

@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import { AVATAR_KEYS, avatarSrc } from '../assets/avatars'
 import { apiFetch, json } from '../lib/api'
 import { useAuth } from '../lib/auth'
-import { toAvatarWebp } from '../lib/image'
+import { toAvatarImage } from '../lib/image'
 import type { UserDto } from '../lib/types'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
@@ -38,7 +38,8 @@ export default function Profile() {
   const upload = (file: File) =>
     run(async () => {
       const body = new FormData()
-      body.append('file', await toAvatarWebp(file), 'avatar.webp')
+      const image = await toAvatarImage(file)
+      body.append('file', image, image.type === 'image/jpeg' ? 'avatar.jpg' : 'avatar.webp')
       return apiFetch<UserDto>('/api/me/avatar/upload', { method: 'POST', body })
     }, 'Fotoğraf yüklendi')
 

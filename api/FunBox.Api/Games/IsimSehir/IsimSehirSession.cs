@@ -15,7 +15,7 @@ namespace FunBox.Api.Games.IsimSehir;
 /// <param name="remember">Saves the settings to the room when the game begins.</param>
 public sealed partial class IsimSehirSession : IGameSession
 {
-    public const int MinPlayers = 2, MaxAnswerLength = 30, FinalSeconds = 10, ScoringSeconds = 60;
+    public const int MinPlayers = 2, MaxAnswerLength = 30, FinalSeconds = 10;
     public static readonly int[] RoundOptions = [5, 10];
     public static readonly int[] SecondOptions = [60, 90, 120];
     private const string HostOnly = "Bunu yalnızca oda sahibi yapabilir.";

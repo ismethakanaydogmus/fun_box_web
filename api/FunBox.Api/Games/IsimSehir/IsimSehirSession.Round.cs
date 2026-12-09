@@ -91,12 +91,11 @@ public sealed partial class IsimSehirSession
         if (Stage != "writing" || Now < _endsAt) return false;
         Stage = "scoring";
         _final = false;
-        _endsAt = Now + TimeSpan.FromSeconds(ScoringSeconds);
         return true;
     }
 
     private int RemainingMs() =>
-        Stage is "writing" or "scoring" && _endsAt > Now ? (int)(_endsAt - Now).TotalMilliseconds : 0;
+        Stage == "writing" && _endsAt > Now ? (int)(_endsAt - Now).TotalMilliseconds : 0;
 
     /// <summary>Checks who may score now; null means go ahead. A tap for an earlier round is dropped silently.</summary>
     private string? CanScore(Guid userId, JsonElement payload, out bool stale)
@@ -135,14 +134,14 @@ public sealed partial class IsimSehirSession
     }
 
     /// <summary>
-    /// Scoring ends when every connected player has finished (a disconnected one isn't waited for) or its time is up;
+    /// Scoring has no time limit: it ends when every connected player has finished (a disconnected one isn't waited for);
     /// whatever wasn't scored counts 0. Returns true if the stage changed.
     /// </summary>
     private bool CloseScoringIfDone()
     {
         if (Stage != "scoring") return false;
         var connected = _players().Where(p => p.Connected).Select(p => p.User.Id).ToHashSet();
-        if (Now < _endsAt && !_playing.Where(connected.Contains).All(_finishedScoring.Contains)) return false;
+        if (!_playing.Where(connected.Contains).All(_finishedScoring.Contains)) return false;
         Stage = "result";
         foreach (var id in _playing) _totals[id] += RoundPoints(id);
         return true;

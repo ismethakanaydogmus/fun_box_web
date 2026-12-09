@@ -75,7 +75,7 @@ export function board(): CategoryBoard[] {
 }
 
 export function scoringView(over: Partial<IsimSehirView> = {}): IsimSehirView {
-  return writingView({ stage: 'scoring', remainingMs: 45_000, filled: {}, board: board(), ...over })
+  return writingView({ stage: 'scoring', remainingMs: 0, filled: {}, board: board(), ...over })
 }
 
 export function resultView(over: Partial<IsimSehirView> = {}): IsimSehirView {

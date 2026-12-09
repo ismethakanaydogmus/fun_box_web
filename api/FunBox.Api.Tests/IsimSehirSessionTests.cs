@@ -224,7 +224,7 @@ public class IsimSehirSessionTests
         Assert.True(t.Session.Tick());
 
         var v = t.View(t[1]);
-        Assert.Equal(("scoring", 60_000), (v.Stage, v.RemainingMs));
+        Assert.Equal(("scoring", 0), (v.Stage, v.RemainingMs)); // scoring has no time limit
         Assert.NotNull(v.Board);
         Assert.Equal("Süre doldu.", await t.Act(t.Host, "answer", A(t, "isim", W(t, "baska"))));
     }
@@ -377,19 +377,22 @@ public class IsimSehirSessionTests
     }
 
     [Fact]
-    public async Task Scoring_TimesOutAfter60s()
+    public async Task Scoring_HasNoTimeLimit()
     {
         var t = new IsimSehirTable();
         await t.Begin();
         Assert.Null(await t.Act(t.Host, "answer", A(t, "isim", W(t))));
         Lock(t);
-        t.Time.Advance(TimeSpan.FromSeconds(59));
+        t.Time.Advance(TimeSpan.FromHours(1));
+
         Assert.False(t.Session.Tick());
+        Assert.Equal(("scoring", 0), (t.V.Stage, t.V.RemainingMs));
+        Assert.Null(await t.Act(t.Host, "score", S(t, "isim", 10)));
+        Assert.Null(await Finish(t, t.Host));
+        Assert.Equal("scoring", t.V.Stage); // still waiting for p1
 
-        t.Time.Advance(TimeSpan.FromSeconds(1));
-        Assert.True(t.Session.Tick());
-
-        Assert.Equal(("result", 0), (t.V.Stage, Row(t.V, "isim", t.Host).Points));
+        Assert.Null(await Finish(t, t[1]));
+        Assert.Equal(("result", 10), (t.V.Stage, Row(t.V, "isim", t.Host).Points));
     }
 
     [Fact]
@@ -491,18 +494,4 @@ public class IsimSehirSessionTests
         Assert.False(t.Session.Tick());
     }
 
-    [Fact]
-    public async Task LateScore_ClosesScoring_AndTheNextTickBroadcastsIt()
-    {
-        var t = new IsimSehirTable();
-        await t.Begin();
-        Assert.Null(await t.Act(t.Host, "answer", A(t, "isim", W(t))));
-        Lock(t);
-        t.Time.Advance(TimeSpan.FromSeconds(60));
-
-        Assert.Equal("Şu an puanlama yok.", await t.Act(t.Host, "score", S(t, "isim", 10)));
-
-        Assert.Equal("result", t.V.Stage);
-        Assert.True(t.Session.Tick());
-    }
 }
