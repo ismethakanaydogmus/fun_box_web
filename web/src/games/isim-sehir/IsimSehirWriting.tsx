@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useAuth } from '../../lib/auth'
+import { useRealtime } from '../../lib/realtime'
 import { Button } from '../../ui/Button'
 import { useCountdown } from '../useCountdown'
 import { useGameAction } from '../useGameAction'
@@ -7,6 +8,8 @@ import { useWakeLock } from '../useWakeLock'
 import { labelOf, MAX_ANSWER, startsWithLetter, type IsimSehirView } from './types'
 
 const DEBOUNCE_MS = 300
+/** Under this much time left (or once someone said "Bitti!") every keystroke goes out at once. */
+const HURRY_MS = 3000
 
 /**
  * The writing stage, built for a phone: the letter, the clock and "Bitti!" stay in a sticky bar at the top
@@ -16,6 +19,7 @@ const DEBOUNCE_MS = 300
 export function IsimSehirWriting({ view }: { view: IsimSehirView }) {
   const act = useGameAction()
   const { user } = useAuth()
+  const { status } = useRealtime()
   const letter = view.letter ?? ''
   const categories = view.settings.categories
   const left = useCountdown(view.remainingMs, view)
@@ -25,6 +29,8 @@ export function IsimSehirWriting({ view }: { view: IsimSehirView }) {
   const [values, setValues] = useState<Record<string, string>>(() => ({ ...view.mine }))
   const [focused, setFocused] = useState<string | null>(null)
   const timers = useRef(new Map<string, ReturnType<typeof setTimeout>>())
+  /** Categories whose latest text the server hasn't confirmed yet (in flight, or failed while offline). */
+  const unsent = useRef(new Set<string>())
   const latest = useRef(values) // what was typed, for sends that fire after a render
   useEffect(() => {
     latest.current = values
@@ -38,15 +44,17 @@ export function IsimSehirWriting({ view }: { view: IsimSehirView }) {
     round.current = view.round
     timers.current.forEach(clearTimeout)
     timers.current.clear()
+    unsent.current.clear()
     setValues({ ...view.mine })
   }, [view.round, view.mine])
 
-  // The server's copy fills the fields (e.g. after a reconnect), except the one being typed in or still on its way.
+  // The server's copy fills the fields (e.g. after a reconnect), except the one being typed in
+  // and any the server hasn't confirmed yet.
   useEffect(() => {
     setValues((prev) => {
       const next = { ...prev }
       for (const c of categories) {
-        if (c === focused || timers.current.has(c)) continue
+        if (c === focused || timers.current.has(c) || unsent.current.has(c)) continue
         next[c] = view.mine[c] ?? ''
       }
       return next
@@ -55,14 +63,23 @@ export function IsimSehirWriting({ view }: { view: IsimSehirView }) {
   }, [view.mine])
 
   const send = useCallback(
-    (category: string) => {
+    async (category: string) => {
       const t = timers.current.get(category)
       if (t) clearTimeout(t)
       timers.current.delete(category)
-      return act('answer', { round: view.round, category, text: latest.current[category] ?? '' })
+      const text = latest.current[category] ?? ''
+      unsent.current.add(category)
+      const ok = await act('answer', { round: view.round, category, text })
+      if (ok && (latest.current[category] ?? '') === text) unsent.current.delete(category)
+      return ok
     },
     [act, view.round],
   )
+
+  // Back online: send again whatever didn't get through.
+  useEffect(() => {
+    if (status === 'connected') for (const c of [...unsent.current]) void send(c)
+  }, [status, send])
 
   const flushAll = useCallback(() => Promise.all([...timers.current.keys()].map(send)), [send])
 
@@ -80,6 +97,10 @@ export function IsimSehirWriting({ view }: { view: IsimSehirView }) {
   function change(category: string, text: string) {
     setValues((v) => ({ ...v, [category]: text }))
     latest.current = { ...latest.current, [category]: text }
+    if (view.final || left <= HURRY_MS) {
+      void send(category)
+      return
+    }
     const t = timers.current.get(category)
     if (t) clearTimeout(t)
     timers.current.set(
@@ -172,7 +193,7 @@ export function IsimSehirWriting({ view }: { view: IsimSehirView }) {
                   }}
                   onBlur={() => {
                     setFocused(null)
-                    if (timers.current.has(c)) void send(c)
+                    if (timers.current.has(c) || unsent.current.has(c)) void send(c)
                   }}
                   className={`min-h-12 scroll-mt-28 rounded-[10px] border-2 bg-card px-3 text-base ${
                     wrong ? 'border-brick' : 'border-ink'

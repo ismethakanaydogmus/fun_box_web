@@ -133,3 +133,43 @@ it('a spectator sees progress but no fields', async () => {
   expect(screen.queryByRole('textbox')).not.toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Bitti!' })).not.toBeInTheDocument()
 })
+
+it('keeps what the server has not confirmed, and sends it again once reconnected', async () => {
+  const invoke = vi.fn().mockRejectedValue(new Error('Bağlantı yok'))
+  const offline = fakeRealtime({ invoke, status: 'reconnecting' })
+  const { rerender } = await show(writingView(), offline)
+  const user = setup()
+
+  await user.type(field('Şehir'), 'Kars')
+  await act(() => vi.advanceTimersByTimeAsync(300)) // the send fails
+  await user.click(field('İsim'))
+  rerender(renderWith(<IsimSehirWriting view={writingView({ mine: {} })} />, { rt: offline }))
+  expect(field('Şehir')).toHaveValue('Kars')
+
+  invoke.mockReset()
+  invoke.mockResolvedValue('ok')
+  rerender(renderWith(<IsimSehirWriting view={writingView({ mine: {} })} />, { rt: fakeRealtime({ invoke, status: 'connected' }) }))
+
+  await vi.waitFor(() => expect(invoke).toHaveBeenCalledWith('GameAction', 'answer', { round: 2, category: 'sehir', text: 'Kars' }))
+})
+
+it('a field just left does not flick back while its answer is on the way', async () => {
+  const invoke = vi.fn(() => new Promise(() => {})) // never answers
+  const rt = fakeRealtime({ invoke: invoke as never })
+  const { rerender } = await show(writingView(), rt)
+  const user = setup()
+
+  await user.type(field('Ülke'), 'Kenya')
+  await user.click(field('İsim')) // blur sends at once
+
+  rerender(renderWith(<IsimSehirWriting view={writingView({ mine: { isim: 'K' } })} />, { rt }))
+  expect(field('Ülke')).toHaveValue('Kenya')
+})
+
+it('in the final seconds every keystroke is sent at once', async () => {
+  const { rt } = await show(writingView({ final: true, remainingMs: 8_000 }))
+
+  await setup().type(field('İsim'), 'Kaan')
+
+  expect(answerCalls(rt).at(-1)).toEqual(['GameAction', 'answer', { round: 2, category: 'isim', text: 'Kaan' }])
+})
