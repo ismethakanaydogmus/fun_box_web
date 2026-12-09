@@ -35,6 +35,7 @@ builder.Services.AddScoped<FriendService>();
 builder.Services.AddSingleton<IFriendNotifier, SignalRFriendNotifier>();
 builder.Services.AddSingleton<IGameModule, TombalaModule>();
 builder.Services.AddSingleton<ITabuCardSource, EfTabuCardSource>();
+builder.Services.AddSingleton<IGameModule, TabuModule>();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<PresenceTracker>();
 builder.Services.AddSingleton<IPresenceReader>(sp => sp.GetRequiredService<PresenceTracker>());
