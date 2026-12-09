@@ -8,7 +8,7 @@ namespace FunBox.Api.Auth;
 
 public class TokenService(IConfiguration config, TimeProvider time)
 {
-    public static readonly TimeSpan Lifetime = TimeSpan.FromDays(30);
+    public static readonly TimeSpan Lifetime = TimeSpan.FromDays(7);
 
     public static SymmetricSecurityKey KeyFrom(IConfiguration config)
     {

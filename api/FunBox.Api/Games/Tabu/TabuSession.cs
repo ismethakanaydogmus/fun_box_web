@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using FunBox.Api.Common;
 
@@ -131,8 +133,10 @@ public sealed partial class TabuSession : IGameSession
 
     private static string? Rename(Team team, string? name)
     {
-        name = name?.Trim();
+        try { name = name?.Trim().Normalize(); } // NFC; throws on a lone surrogate
+        catch (ArgumentException) { return BadNameChars; }
         if (string.IsNullOrEmpty(name) || name.Length > MaxNameLength) return "Takım adı 1–16 karakter olmalı.";
+        if (!IsPlainText(name)) return BadNameChars;
         team.Name = name;
         return null;
     }
@@ -167,6 +171,25 @@ public sealed partial class TabuSession : IGameSession
         _remember(new TabuMemory([.. _teams.Select(t => new TabuTeam(t.Name, t.Color, [.. t.Members]))], _settings));
         StartGame();
         return null;
+    }
+
+    private const string BadNameChars = "Takım adında görünmez ya da üst üste binen karakter olamaz.";
+
+    /// <summary>
+    /// No control or format characters (bidi overrides, zero-width spaces), except the zero-width joiner emoji use,
+    /// and at most two combining marks in a row, so a name can't flip or smear the text around it.
+    /// </summary>
+    private static bool IsPlainText(string s)
+    {
+        var marks = 0;
+        foreach (var r in s.EnumerateRunes())
+        {
+            var cat = Rune.GetUnicodeCategory(r);
+            if (cat == UnicodeCategory.Control || (cat == UnicodeCategory.Format && r.Value != 0x200D)) return false;
+            marks = cat is UnicodeCategory.NonSpacingMark or UnicodeCategory.EnclosingMark or UnicodeCategory.SpacingCombiningMark ? marks + 1 : 0;
+            if (marks > 2) return false;
+        }
+        return true;
     }
 
     private static int? IntProp(JsonElement p, string name) =>

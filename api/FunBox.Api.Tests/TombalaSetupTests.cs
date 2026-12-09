@@ -162,6 +162,8 @@ public class TombalaSetupTests
         Assert.Equal("Kart bulunamadı.", await t.Act(a, "removeCard", new { index = 3 }));
         Assert.Equal("Kart bulunamadı.", await t.Act(a, "renewCard", new { index = -1 }));
         Assert.Equal("Kart bulunamadı.", await t.Act(a, "removeCard"));
+        Assert.Equal("Kart bulunamadı.", await t.Act(a, "removeCard", new { index = "0" }));
+        Assert.Equal("Kart bulunamadı.", await t.Act(a, "renewCard", new { index = 1.5 }));
     }
 
     [Fact]

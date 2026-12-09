@@ -58,6 +58,7 @@ public sealed partial class TabuSession
         else if (userId != _narrator) return "Bunu yalnızca anlatıcı yapabilir.";
 
         if (IntProp(payload, "seq") != _seq) return null; // a late tap for a card that is already gone
+        if (_pausedAt is not null) return "Anlatıcı bağlantı bekliyor.";
         if (_pausedAt is null && Now >= _endsAt)
         {
             EndTurn();

@@ -170,6 +170,20 @@ public class TabuSetupTests
     }
 
     [Fact]
+    public async Task Rename_RejectsInvisibleAndStackedCharacters_NormalizesToNfc()
+    {
+        var t = new TabuTable(3);
+        const string Bad = "Takım adında görünmez ya da üst üste binen karakter olamaz.";
+        Assert.Equal(Bad, await t.Act(t.Host, "renameTeam", new { team = 0, name = "‮kartal" })); // right-to-left override
+        Assert.Equal(Bad, await t.Act(t.Host, "renameTeam", new { team = 0, name = "kar​tal" })); // zero-width space
+        Assert.Equal(Bad, await t.Act(t.Host, "renameTeam", new { team = 0, name = "ab" }));
+        Assert.Equal(Bad, await t.Act(t.Host, "renameTeam", new { team = 0, name = "z" + new string('́', 6) }));
+
+        Assert.Null(await t.Act(t.Host, "renameTeam", new { team = 0, name = "Güzel ❤️" }));
+        Assert.Equal("Güzel ❤️", t.View(t.Host).Teams[0].Name);
+    }
+
+    [Fact]
     public async Task RenameAndColor_Validated()
     {
         var t = new TabuTable(3);

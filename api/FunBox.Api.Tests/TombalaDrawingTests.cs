@@ -134,6 +134,8 @@ public class TombalaDrawingTests
         Assert.Equal("Bu sayı kartında yok.", await g.T.Act(g.A, "mark", new { card = 0, number = notMine }));
         Assert.Equal("Bu sayı henüz çekilmedi.", await g.T.Act(g.A, "mark", new { card = 0, number = mine[0] }));
         Assert.Equal("Kart bulunamadı.", await g.T.Act(g.A, "mark", new { card = 1, number = mine[0] }));
+        Assert.Equal("Kart bulunamadı.", await g.T.Act(g.A, "mark", new { card = "0", number = mine[0] }));
+        Assert.Equal("Bu sayı kartında yok.", await g.T.Act(g.A, "mark", new { card = 0, number = true }));
         Assert.Empty(g.T.View(g.A).Drawing!.MyCards[0].Marked);
     }
 

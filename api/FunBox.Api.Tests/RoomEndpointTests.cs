@@ -47,4 +47,15 @@ public class RoomEndpointTests(ApiFactory api)
 
         Assert.Null(rooms.Get(code));
     }
+
+    [Fact]
+    public async Task CreateRoom_IsRateLimitedPerUser()
+    {
+        var reg = await api.RegisterAsync("r" + Guid.NewGuid().ToString("N")[..10]);
+        var codes = new List<HttpStatusCode>();
+        for (var i = 0; i < 21; i++) codes.Add((await api.CreateAuthedClient(reg.Token).PostAsync("/api/rooms", null)).StatusCode);
+
+        Assert.All(codes.Take(20), c => Assert.Equal(HttpStatusCode.OK, c));
+        Assert.Equal(HttpStatusCode.TooManyRequests, codes[20]);
+    }
 }

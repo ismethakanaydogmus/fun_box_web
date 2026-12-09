@@ -346,4 +346,37 @@ public class HubTests(ApiFactory api)
 
         await HubClient.WaitFor(() => ca.Rooms.LastOrDefault(r => r.Version > after));
     }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("1234567")]
+    [InlineData("12345678 ")]
+    [InlineData("abcdefgh")]
+    public async Task JoinRoom_MalformedCode_NotFound(string? code)
+    {
+        var u = await NewUser();
+        await using var c = await HubClient.ConnectAsync(api, u.Token);
+        Assert.Equal("notFound", await c.Invoke<string>("JoinRoom", code));
+    }
+
+    [Fact]
+    public async Task JoinRoom_TooManyAttempts_Refused()
+    {
+        var u = await NewUser();
+        await using var c = await HubClient.ConnectAsync(api, u.Token);
+        for (var i = 0; i < 30; i++) Assert.Equal("notFound", await c.Invoke<string>("JoinRoom", "10000000"));
+
+        Assert.Equal("tooMany", await c.Invoke<string>("JoinRoom", "10000000"));
+    }
+
+    [Fact]
+    public async Task SelectGame_Null_False()
+    {
+        var h = await NewUser();
+        var code = await CreateRoom(h.Token);
+        await using var c = await HubClient.ConnectAsync(api, h.Token);
+        await c.Invoke<string>("JoinRoom", code);
+        Assert.False(await c.Invoke<bool>("SelectGame", (object?)null));
+    }
 }

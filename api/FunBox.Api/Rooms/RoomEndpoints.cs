@@ -16,6 +16,6 @@ public static class RoomEndpoints
             var room = rooms.Create(user.ToDto());
             if (previous is not null && rooms.Get(previous) is { } old) await broadcaster.BroadcastAsync(old);
             return Results.Ok(new { code = room.Code });
-        }).RequireAuthorization();
+        }).RequireAuthorization().RequireRateLimiting("rooms");
     }
 }
