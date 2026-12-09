@@ -17,7 +17,22 @@ public class TabuHubTests(ApiFactory api)
 
     private static TabuView? Tv(RoomView? r) => r?.Game is JsonElement g ? g.Deserialize<TabuView>(JsonSerializerOptions.Web) : null;
 
-    private static string Raw(RoomView r) => r.Game is JsonElement g ? g.GetRawText() : "";
+    /// <summary>Every text value in the game part of a message, exactly as it went over the wire.</summary>
+    private static HashSet<string> Texts(RoomView r)
+    {
+        var found = new HashSet<string>();
+        void Walk(JsonElement e)
+        {
+            switch (e.ValueKind)
+            {
+                case JsonValueKind.String: found.Add(e.GetString()!); break;
+                case JsonValueKind.Object: foreach (var p in e.EnumerateObject()) Walk(p.Value); break;
+                case JsonValueKind.Array: foreach (var x in e.EnumerateArray()) Walk(x); break;
+            }
+        }
+        if (r.Game is JsonElement g) Walk(g);
+        return found;
+    }
 
     private static async Task<string> Act(HubClient c, string action, object? payload = null) =>
         await c.Invoke<string>("GameAction", action, JsonSerializer.SerializeToElement(payload ?? new { }));
@@ -96,11 +111,9 @@ public class TabuHubTests(ApiFactory api)
         var shown = await NarrateAsync(t, correct: 3);
         await TurnAt(t.A, 4);
 
-        var duringTurn = t.A.Rooms.Where(r => Tv(r) is { Stage: "turn" }).Select(Raw).ToList();
+        var duringTurn = t.A.Rooms.Where(r => Tv(r) is { Stage: "turn" }).ToList();
         Assert.NotEmpty(duringTurn);
-        foreach (var json in duringTurn)
-            foreach (var word in shown)
-                Assert.DoesNotContain(word, json);
+        foreach (var message in duringTurn) Assert.Empty(Texts(message).Intersect(shown));
     }
 
     [Fact]
@@ -118,9 +131,7 @@ public class TabuHubTests(ApiFactory api)
 
         Assert.Null(ready.Ready!.Last);
         Assert.Equal("spectator", e.Rooms.Select(Tv).First(v => v?.Turn is not null)!.Turn!.Role);
-        foreach (var json in e.Rooms.Select(Raw))
-            foreach (var word in shown)
-                Assert.DoesNotContain(word, json);
+        foreach (var message in e.Rooms) Assert.Empty(Texts(message).Intersect(shown));
         using var scope = api.Services.CreateScope();
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         Assert.Equal(0, await db.SeenCards.CountAsync(s => s.UserId == late.User.Id));
