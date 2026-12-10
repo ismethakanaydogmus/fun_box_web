@@ -22,6 +22,7 @@
   <ItemGroup>
     <Content Update="Data	aboo-cards.tr.json" CopyToOutputDirectory="PreserveNewest" />
     <Content Update="Data/kim-daha-muhtemel.tr.json" CopyToOutputDirectory="PreserveNewest" />
+    <Content Update="Data/karisik-kelimeler.tr.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
 </Project>
