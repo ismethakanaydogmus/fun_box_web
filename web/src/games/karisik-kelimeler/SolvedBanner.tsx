@@ -50,9 +50,12 @@ export function SolvedBanner({ stage, solved, players }: { stage: KarisikStage; 
       <div
         ref={box}
         role="status"
-        className="piece bg-felt! px-6 py-5 text-center font-display text-3xl leading-tight font-black text-balance text-card"
+        className="piece flex max-w-full flex-col items-center gap-1 bg-felt! px-6 py-5 text-center text-card"
       >
-        {name} doğru bildi! <span className="whitespace-nowrap text-mustard">+{shown.points}</span>
+        <span className="max-w-full truncate font-display text-3xl leading-tight font-black">{name}</span>
+        <span className="font-display text-2xl font-bold">
+          doğru bildi! <span className="text-mustard">+{shown.points}</span>
+        </span>
       </div>
     </div>
   )

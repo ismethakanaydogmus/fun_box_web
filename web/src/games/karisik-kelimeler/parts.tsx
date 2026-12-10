@@ -108,7 +108,7 @@ export function Feed({
               key={r.id}
               data-mine={mine}
               data-correct={r.correct}
-              className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 ${
+              className={`flex flex-wrap items-center gap-x-2 gap-y-0.5 rounded-xl px-2.5 py-1.5 ${
                 r.correct ? 'border-2 border-ink bg-felt text-card' : mine ? 'bg-card/80' : ''
               }`}
             >
@@ -117,8 +117,8 @@ export function Feed({
               <span aria-hidden className={r.correct ? '' : 'text-ink-soft'}>
                 →
               </span>
-              <span className="min-w-0 flex-1 truncate font-medium">{r.text}</span>
-              {r.correct && <span className="shrink-0 text-sm font-bold">✓ doğru bildi, +{r.points}</span>}
+              <span className={`min-w-0 flex-1 font-medium ${r.correct ? 'break-all' : 'truncate'}`}>{r.text}</span>
+              {r.correct && <span className="ml-auto shrink-0 text-sm font-bold">✓ doğru bildi, +{r.points}</span>}
             </li>
           )
         })}
@@ -136,7 +136,7 @@ export function Feed({
 export function Standings({ players, winners = [], compact = false }: { players: KarisikPlayerView[]; winners?: string[]; compact?: boolean }) {
   const ranked = [...players].sort((a, b) => b.total - a.total)
   return (
-    <ol aria-label="Sıralama" className={compact ? 'flex gap-2 overflow-x-auto pb-1' : 'flex flex-col gap-2'}>
+    <ol aria-label="Sıralama" className={compact ? 'flex flex-wrap justify-center gap-1.5' : 'flex flex-col gap-2'}>
       {ranked.map((p) => {
         const place = 1 + ranked.filter((o) => o.total > p.total).length
         const label = `${place}. ${p.user.username}, ${p.total} puan`

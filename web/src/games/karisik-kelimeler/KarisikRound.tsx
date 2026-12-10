@@ -36,9 +36,12 @@ export function KarisikRound({ view }: { view: KarisikView }) {
   }, [])
   const height = vh - top >= MIN_COLUMN ? vh - top - 16 : vh
   // With the keyboard open the column is the whole visible screen: line it up with it.
+  const align = () => {
+    if (height === vh) root.current?.scrollIntoView?.({ block: 'end' })
+  }
   useLayoutEffect(() => {
-    if (document.activeElement === box.current) root.current?.scrollIntoView?.({ block: 'end' })
-  }, [vh])
+    if (document.activeElement === box.current && height === vh) root.current?.scrollIntoView?.({ block: 'end' })
+  }, [height, vh])
 
   const playing = view.stage === 'playing'
   const canType = playing && view.isPlayer
@@ -107,6 +110,7 @@ export function KarisikRound({ view }: { view: KarisikView }) {
             aria-label="Tahmin"
             value={text}
             onChange={(e) => setText(e.target.value)}
+            onFocus={() => setTimeout(align, 300)}
             maxLength={MAX_GUESS}
             autoCapitalize="none"
             autoCorrect="off"
