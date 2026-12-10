@@ -6,6 +6,7 @@ using FunBox.Api.Games;
 using FunBox.Api.Games.IsimSehir;
 using FunBox.Api.Games.Tabu;
 using FunBox.Api.Games.KarisikKelimeler;
+using FunBox.Api.Games.SonKart;
 using FunBox.Api.Games.KimDahaMuhtemel;
 using FunBox.Api.Games.Tombala;
 using FunBox.Api.Profile;
@@ -44,6 +45,7 @@ builder.Services.AddSingleton<IMuhtemelQuestionSource, EfMuhtemelQuestionSource>
 builder.Services.AddSingleton<IGameModule, MuhtemelModule>();
 builder.Services.AddSingleton<IKarisikWordSource, EfKarisikWordSource>();
 builder.Services.AddSingleton<IGameModule, KarisikModule>();
+builder.Services.AddSingleton<IGameModule, SonKartModule>();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<JoinAttempts>();
 builder.Services.AddSingleton<PresenceTracker>();
