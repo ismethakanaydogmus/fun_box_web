@@ -5,7 +5,7 @@ import { useWakeLock } from '../useWakeLock'
 import { Standings } from './parts'
 import type { KarisikView } from './types'
 
-export const andList = (names: string[]) =>
+const andList = (names: string[]) =>
   names.length <= 1 ? (names[0] ?? '') : `${names.slice(0, -1).join(', ')} ve ${names[names.length - 1]}`
 
 /** After the last word: the winner(s) and everyone's total. */
