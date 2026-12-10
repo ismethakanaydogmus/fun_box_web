@@ -43,6 +43,7 @@ builder.Services.AddSingleton<IGameModule, IsimSehirModule>();
 builder.Services.AddSingleton<IMuhtemelQuestionSource, EfMuhtemelQuestionSource>();
 builder.Services.AddSingleton<IGameModule, MuhtemelModule>();
 builder.Services.AddSingleton<IKarisikWordSource, EfKarisikWordSource>();
+builder.Services.AddSingleton<IGameModule, KarisikModule>();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<JoinAttempts>();
 builder.Services.AddSingleton<PresenceTracker>();
