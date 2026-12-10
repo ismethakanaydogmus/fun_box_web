@@ -34,14 +34,15 @@ export function useScreenColumn(ref: RefObject<HTMLElement | null>, min = 480) {
   return fit >= min ? fit : vh
 }
 
-/** What the page puts under the column: the room's links, gaps and padding (fixed layers do not count). */
+/** What the page puts under the column: the room's links, gaps and padding (fixed and absolute layers do not count). */
 function spaceBelow(el: HTMLElement) {
   const parent = el.parentElement
   if (!parent) return 0
   const gap = parseFloat(getComputedStyle(parent).rowGap) || 0
   let space = 0
   for (let n = el.nextElementSibling; n; n = n.nextElementSibling) {
-    if (getComputedStyle(n).position === 'fixed') continue
+    const pos = getComputedStyle(n).position
+    if (pos === 'fixed' || pos === 'absolute') continue
     const box = n.getBoundingClientRect().height
     if (box > 0) space += box + gap
   }

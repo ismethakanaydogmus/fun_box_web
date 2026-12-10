@@ -10,6 +10,7 @@ import { HandFan } from './HandFan'
 import { Seats } from './Seats'
 import { locative } from './turkish'
 import { COLOR_NAMES, COLORS, HURRY_MS, type Card, type CardColor, type SonKartView } from './types'
+import { useFlights } from './useFlights'
 import { useScreenColumn } from './useScreenColumn'
 
 /** A slight, steady tilt per card, so the discard pile looks thrown rather than stacked. */
@@ -37,7 +38,14 @@ export function SonKartTable({ view }: { view: SonKartView }) {
     }
   }, [myTurn, view.turn])
 
+  useFlights(view.lastMove, root, user?.id)
+
   const at = { hand: view.handNo, turn: view.turn }
+  const me = user?.id
+  const justCalled = view.lastMove?.kind === 'call' && view.lastMove.user === me
+  const canCall = view.isPlayer && (view.catchable === me || (myTurn && view.hand.length === 2 && !justCalled))
+  const canCatch = view.isPlayer && view.catchable !== null && view.catchable !== me
+  const owe = myTurn ? view.penalty : 0
   const turnName = view.seats.find((s) => s.user.id === view.turnUser)?.user.username
   const canDraw = myTurn && view.drawn === null
   const wildCard = picking?.turn === view.turn ? picking.card : null
@@ -72,7 +80,7 @@ export function SonKartTable({ view }: { view: SonKartView }) {
             <span aria-hidden className="absolute top-1 left-1">
               <CardFace card={{ id: -2, color: null, kind: 'renk', number: 0 }} faceDown />
             </span>
-            <span className="relative block">
+            <span data-fly="pile" className="relative block">
               <CardFace card={{ id: -1, color: null, kind: 'renk', number: 0 }} faceDown />
             </span>
             <span className="absolute -right-2 -bottom-2 min-w-7 rounded-full border-2 border-ink bg-card px-1 text-xs font-bold tabular-nums">
@@ -88,11 +96,22 @@ export function SonKartTable({ view }: { view: SonKartView }) {
             ))}
             {view.top && (
               <span className="absolute" style={{ transform: `rotate(${tilt(view.top.id)}deg)` }}>
-                <CardFace card={view.top} size="lg" />
+                <span data-fly="top" className="block">
+                  <CardFace card={view.top} size="lg" />
+                </span>
               </span>
             )}
           </section>
         </div>
+
+        {view.penalty > 0 && (
+          <span
+            aria-label="Birikmiş ceza"
+            className="absolute top-3 right-3 rotate-6 rounded-full border-2 border-ink bg-brick px-2.5 py-0.5 font-display text-xl font-black text-card"
+          >
+            +{view.penalty}
+          </span>
+        )}
 
         {view.color && (
           <p className="flex items-center gap-2 rounded-full border-2 border-ink bg-card px-3 py-0.5 text-sm font-semibold">
@@ -128,7 +147,13 @@ export function SonKartTable({ view }: { view: SonKartView }) {
       </div>
 
       <div className="flex shrink-0 items-center justify-between gap-3 px-1">
-        <p className={`font-semibold ${myTurn ? 'text-felt' : ''}`}>{myTurn ? 'Sıra sende' : turnName ? `Sıra ${locative(turnName)}` : ''}</p>
+        <p className={`font-semibold ${myTurn ? 'text-felt' : ''}`}>{owe > 0
+            ? `+${owe} çekiyorsun${view.settings.stacking && view.playable.length > 0 ? ' ya da aktar' : ''}`
+            : myTurn
+              ? 'Sıra sende'
+              : turnName
+                ? `Sıra ${locative(turnName)}`
+                : ''}</p>
         {view.stage === 'playing' && (
           <span role="timer" aria-label="Kalan süre" className={`font-bold tabular-nums ${hurry ? 'text-brick' : ''}`}>
             {Math.ceil(left / 1000)}
@@ -137,21 +162,42 @@ export function SonKartTable({ view }: { view: SonKartView }) {
       </div>
 
       {view.isPlayer && (
-        <HandFan key={`${view.handNo}-${view.turn}`} cards={view.hand} playable={view.playable} myTurn={myTurn} onPlay={play} />
+        <HandFan data-fly="hand" key={`${view.handNo}-${view.turn}`} cards={view.hand} playable={view.playable} myTurn={myTurn} onPlay={play} />
       )}
 
       <div className="flex min-h-12 shrink-0 gap-2 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
         {!view.isPlayer ? (
           <p className="m-auto text-sm text-ink-soft">İzliyorsun</p>
-        ) : myTurn && view.drawn === null ? (
-          <Button variant="primary" className="flex-1" onClick={draw}>
-            Kart çek
-          </Button>
-        ) : myTurn ? (
-          <Button className="flex-1" onClick={() => void act('pass', at)}>
-            Pas
-          </Button>
-        ) : null}
+        ) : (
+          <>
+            {canCatch && (
+              <Button
+                className="flex-1 animate-pulse bg-brick! text-lg font-black text-card! motion-reduce:animate-none"
+                onClick={() => void act('catch', { hand: view.handNo, target: view.catchable })}
+              >
+                Yakala!
+              </Button>
+            )}
+            {canCall && (
+              <Button className="flex-1 bg-mustard! font-black" onClick={() => void act('call', { hand: view.handNo })}>
+                Son kart!
+              </Button>
+            )}
+            {owe > 0 ? (
+              <Button variant="primary" className="flex-1" onClick={draw}>
+                +{owe} çek
+              </Button>
+            ) : myTurn && view.drawn === null ? (
+              <Button variant="primary" className="flex-1" onClick={draw}>
+                Kart çek
+              </Button>
+            ) : myTurn ? (
+              <Button className="flex-1" onClick={() => void act('pass', at)}>
+                Pas
+              </Button>
+            ) : null}
+          </>
+        )}
       </div>
     </div>
   )

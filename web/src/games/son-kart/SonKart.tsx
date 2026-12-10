@@ -1,4 +1,5 @@
 import type { RoomView } from '../../lib/types'
+import { Shout } from './Shout'
 import { SonKartSetup } from './SonKartSetup'
 import { SonKartTable } from './SonKartTable'
 import type { SonKartView } from './types'
@@ -7,6 +8,15 @@ import type { SonKartView } from './types'
 export function SonKart({ room }: { room: RoomView }) {
   const view = room.game as SonKartView | null
   if (!view) return null
+  return (
+    <>
+      {screenFor(view)}
+      <Shout view={view} />
+    </>
+  )
+}
+
+function screenFor(view: SonKartView) {
   switch (view.stage) {
     case 'setup':
       return <SonKartSetup view={view} />

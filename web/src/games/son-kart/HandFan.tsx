@@ -12,17 +12,19 @@ export function HandFan({
   playable,
   myTurn,
   onPlay,
+  'data-fly': fly,
 }: {
   cards: Card[]
   playable: number[]
   myTurn: boolean
   onPlay: (card: Card) => void
+  'data-fly'?: string
 }) {
   const [picked, setPicked] = useState<number | null>(null)
   const can = new Set(playable)
 
   return (
-    <div className="shrink-0 overflow-x-auto [scrollbar-width:none]">
+    <div data-fly={fly} className="shrink-0 overflow-x-auto [scrollbar-width:none]">
       <ul aria-label="Elim" className="mx-auto flex w-max px-3 pt-6 pb-2">
         {cards.map((c) => {
           const ok = myTurn && can.has(c.id)

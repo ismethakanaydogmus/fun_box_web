@@ -2,7 +2,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeRealtime, renderWith } from '../../test/fakes'
-import { can, me, tableView, waitingView } from './fixtures'
+import { ayse, can, me, tableView, waitingView } from './fixtures'
 import { SonKartTable } from './SonKartTable'
 import type { SonKartView } from './types'
 
@@ -108,4 +108,56 @@ it('buzzes once when my turn comes', async () => {
   rerender(renderWith(<SonKartTable view={tableView({ turn: 7, remainingMs: 30_000 })} />, { rt }))
   expect(vibrate).toHaveBeenCalledTimes(1)
   delete (navigator as { vibrate?: unknown }).vibrate
+})
+
+it('with a penalty on me: says so, shows the badge, and pays it', async () => {
+  const { rt } = await show(tableView({ penalty: 4, playable: [5] }))
+  expect(screen.getByText('+4 çekiyorsun ya da aktar')).toBeInTheDocument()
+  expect(screen.getByLabelText('Birikmiş ceza')).toHaveTextContent('+4')
+  expect(screen.queryByRole('button', { name: 'Kart çek' })).not.toBeInTheDocument()
+  await userEvent.click(btn('+4 çek'))
+  expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'draw', { hand: 1, turn: 6 })
+})
+
+it('a penalty I cannot pass on is just drawn', async () => {
+  await show(tableView({ penalty: 2, playable: [] }))
+  expect(screen.getByText('+2 çekiyorsun')).toBeInTheDocument()
+})
+
+it('with two cards on my turn I can call last card', async () => {
+  const { rt } = await show(tableView({ hand: tableView().hand.slice(0, 2), playable: [1, 2] }))
+  await userEvent.click(btn('Son kart!'))
+  expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'call', { hand: 1 })
+})
+
+it('no call button once called, or with more cards', async () => {
+  const rt = fakeRealtime()
+  const { rerender } = await show(tableView(), rt)
+  expect(screen.queryByRole('button', { name: 'Son kart!' })).not.toBeInTheDocument()
+  const two = tableView().hand.slice(0, 2)
+  rerender(
+    renderWith(
+      <SonKartTable view={tableView({ hand: two, lastMove: { seq: 9, user: me.id, kind: 'call', card: null, count: 0 } })} />,
+      { rt },
+    ),
+  )
+  expect(screen.queryByRole('button', { name: 'Son kart!' })).not.toBeInTheDocument()
+})
+
+it('someone forgot: I can catch them', async () => {
+  const { rt } = await show(waitingView({ catchable: ayse.id }))
+  await userEvent.click(btn('Yakala!'))
+  expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'catch', { hand: 1, target: ayse.id })
+})
+
+it('I forgot: I can still call it', async () => {
+  const { rt } = await show(waitingView({ catchable: me.id, hand: tableView().hand.slice(0, 1) }))
+  expect(screen.queryByRole('button', { name: 'Yakala!' })).not.toBeInTheDocument()
+  await userEvent.click(btn('Son kart!'))
+  expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'call', { hand: 1 })
+})
+
+it('a spectator cannot catch', async () => {
+  await show(tableView({ isPlayer: false, hand: [], playable: [], turnUser: can.id, catchable: ayse.id }))
+  expect(screen.queryByRole('button', { name: 'Yakala!' })).not.toBeInTheDocument()
 })
