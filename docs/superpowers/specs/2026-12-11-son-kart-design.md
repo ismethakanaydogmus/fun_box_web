@@ -98,7 +98,7 @@ Sıra kimdeyse, ortadaki kartla aynı **renkte**, aynı **sayıda** ya da aynı 
 
 - Elinde iki kart varken bir kart atacak oyuncu, "Son kart!" düğmesine basabilir. Basmazsa, kartı attığı anda eli tek karta düştüğünde "unuttu" sayılır.
 - Unutan oyuncu, sıradaki oyuncu bir şey yapana (kart atana ya da çekene) kadar yakalanabilir: diğer oyuncularda büyük bir **"Yakala!"** düğmesi çıkar. İlk basan yakalar; unutan 2 ceza kartı çeker.
-- Yakalanan oyuncunun "unuttu" durumu kalkar; aynı unutma için ikinci kez ceza yok.
+- Bir unutma için ceza bir kez verilir: ilk yakalayan yakalar, aynı anda basan ikinci kişi ek ceza verdirmez. Oyuncu daha sonra yine "Son kart!" demeden tek karta düşerse yine yakalanabilir; kaç kez unutursa o kadar ceza çeker.
 - Yakalanmadan sıradaki oyuncu hamlesini yaparsa ya da unutan oyuncu bu arada kendi "Son kart!" düğmesine basarsa, yakalama hakkı biter.
 - Sıradaki oyuncunun süresi işler. Yakalama, onun hamlesini beklemez.
 - Elinde tek kart kalan herkesin yanında herkese görünen bir "Son kart" işareti olur.
