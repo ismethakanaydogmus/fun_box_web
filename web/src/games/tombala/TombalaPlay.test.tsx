@@ -87,4 +87,54 @@ describe('TombalaPlay', () => {
 
     expect(screen.getByRole('button', { name: 'Sonuçları göster' })).toBeEnabled()
   })
+
+  describe('vibration', () => {
+    let vibrate: ReturnType<typeof vi.fn>
+    beforeEach(() => {
+      vibrate = vi.fn(() => true)
+      Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true })
+    })
+    afterEach(() => {
+      delete (navigator as { vibrate?: unknown }).vibrate
+    })
+
+    const draw = (rerender: (ui: React.ReactElement) => void, rt: ReturnType<typeof fakeRealtime>, drawn: number[]) =>
+      rerender(renderWith(<TombalaPlay view={drawingView({ drawn })} />, { rt }))
+
+    it('vibrates on each new number, not when the screen opens', () => {
+      const rt = fakeRealtime()
+      const { rerender } = render(renderWith(<TombalaPlay view={drawingView()} />, { rt }))
+      expect(vibrate).not.toHaveBeenCalled()
+
+      draw(rerender, rt, [3, 21, 50, 7])
+      expect(vibrate).toHaveBeenCalledTimes(1)
+    })
+
+    it('the round switch next to the number turns it off, and the choice is remembered', async () => {
+      const rt = fakeRealtime()
+      const { rerender, unmount } = render(renderWith(<TombalaPlay view={drawingView()} />, { rt }))
+      const toggle = screen.getByRole('button', { name: 'Titreşim' })
+      expect(toggle).toHaveAttribute('aria-pressed', 'true')
+
+      await userEvent.click(toggle)
+      expect(toggle).toHaveAttribute('aria-pressed', 'false')
+      draw(rerender, rt, [3, 21, 50, 7])
+      expect(vibrate).not.toHaveBeenCalled()
+      unmount()
+
+      render(renderWith(<TombalaPlay view={drawingView()} />, { rt }))
+      expect(screen.getByRole('button', { name: 'Titreşim' })).toHaveAttribute('aria-pressed', 'false')
+    })
+
+    it('turning it back on vibrates again', async () => {
+      const rt = fakeRealtime()
+      const { rerender } = render(renderWith(<TombalaPlay view={drawingView()} />, { rt }))
+      await userEvent.click(screen.getByRole('button', { name: 'Titreşim' }))
+      await userEvent.click(screen.getByRole('button', { name: 'Titreşim' }))
+      vibrate.mockClear()
+
+      draw(rerender, rt, [3, 21, 50, 7])
+      expect(vibrate).toHaveBeenCalledTimes(1)
+    })
+  })
 })
