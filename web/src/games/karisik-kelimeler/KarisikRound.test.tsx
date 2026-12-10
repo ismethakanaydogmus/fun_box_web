@@ -1,0 +1,111 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { fakeRealtime, renderWith } from '../../test/fakes'
+import { ayse, me, playingView, roundOverView } from './fixtures'
+import { KarisikRound } from './KarisikRound'
+import type { KarisikView } from './types'
+
+beforeEach(() => vi.stubGlobal('fetch', vi.fn(async () => Response.json({ token: 't', user: me }))))
+afterEach(() => vi.unstubAllGlobals())
+
+const guessCalls = (rt: ReturnType<typeof fakeRealtime>) =>
+  (rt.invoke as ReturnType<typeof vi.fn>).mock.calls.filter((c) => c[1] === 'guess')
+
+async function show(view: KarisikView = playingView(), rt = fakeRealtime()) {
+  const r = render(renderWith(<KarisikRound view={view} />, { rt }))
+  await screen.findByText('Kelime 3/10')
+  return { rt, ...r }
+}
+
+const slots = () => within(screen.getByLabelText('Cevap')).getAllByRole('listitem')
+const tiles = () => within(screen.getByLabelText('Karışık harfler')).getAllByRole('listitem')
+
+it('shows the word number, the letters, empty answer boxes and the clock', async () => {
+  await show()
+  expect(tiles().map((t) => t.textContent)).toEqual(['L', 'E', 'M', 'K', 'A'])
+  expect(slots()).toHaveLength(5)
+  for (const s of slots()) expect(s).toHaveAccessibleName('boş')
+  expect(screen.getByLabelText('Kalan süre')).toHaveTextContent('45')
+  expect(screen.getByLabelText('Kalan süre')).not.toHaveClass('text-brick')
+  expect(screen.getByText('Şimdi bilen 5 puan alır')).toBeInTheDocument()
+})
+
+it('turns the clock red in the last ten seconds', async () => {
+  await show(playingView({ remainingMs: 9_000, hint: 'k' }))
+  expect(screen.getByLabelText('Kalan süre')).toHaveTextContent('9')
+  expect(screen.getByLabelText('Kalan süre')).toHaveClass('text-brick')
+})
+
+it('the hint fills the first box, dims one letter and lowers the points', async () => {
+  await show(playingView({ remainingMs: 20_000, hint: 'k' }))
+  expect(slots()[0]).toHaveAccessibleName('K')
+  expect(slots()[0]).toHaveTextContent('K')
+  expect(slots()[1]).toHaveAccessibleName('boş')
+  const dimmed = tiles().filter((t) => t.dataset.dim === 'true')
+  expect(dimmed.map((t) => t.textContent)).toEqual(['K'])
+  expect(screen.getByText('Şimdi bilen 4 puan alır')).toBeInTheDocument()
+})
+
+it('Enter sends the guess, clears the box and keeps focus there', async () => {
+  const { rt } = await show()
+  const box = screen.getByRole('textbox', { name: 'Tahmin' })
+  await userEvent.type(box, 'Kalem{Enter}')
+  expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'guess', { round: 3, text: 'Kalem' })
+  expect(box).toHaveValue('')
+  expect(box).toHaveFocus()
+})
+
+it('the send button sends too', async () => {
+  const { rt } = await show()
+  await userEvent.type(screen.getByRole('textbox', { name: 'Tahmin' }), 'melek')
+  await userEvent.click(screen.getByRole('button', { name: 'Gönder' }))
+  expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'guess', { round: 3, text: 'melek' })
+})
+
+it('an empty guess is not sent', async () => {
+  const { rt } = await show()
+  await userEvent.type(screen.getByRole('textbox', { name: 'Tahmin' }), '   {Enter}')
+  expect(guessCalls(rt)).toHaveLength(0)
+  expect(screen.getByRole('button', { name: 'Gönder' })).toBeDisabled()
+})
+
+it('waits out the cooldown before the next guess', async () => {
+  const { rt } = await show(playingView({ cooldownMs: 800 }))
+  await userEvent.type(screen.getByRole('textbox', { name: 'Tahmin' }), 'kalem{Enter}')
+  expect(guessCalls(rt)).toHaveLength(0)
+  expect(screen.getByRole('button', { name: 'Gönder' })).toBeDisabled()
+})
+
+it('the guess box is set for typing Turkish words', async () => {
+  await show()
+  const box = screen.getByRole('textbox', { name: 'Tahmin' })
+  expect(box).toHaveAttribute('autocapitalize', 'none')
+  expect(box).toHaveAttribute('autocorrect', 'off')
+  expect(box).toHaveAttribute('spellcheck', 'false')
+  expect(box).toHaveAttribute('maxlength', '20')
+})
+
+it('the feed shows who guessed what, mine marked, the right one green', async () => {
+  await show(roundOverView({ stage: 'playing', word: null, remainingMs: 30_000 }))
+  const log = screen.getByRole('log', { name: 'Tahminler' })
+  const rows = within(log).getAllByRole('listitem')
+  expect(rows).toHaveLength(3)
+  expect(rows[0]).toHaveTextContent('ayse')
+  expect(rows[0]).toHaveTextContent('kelam')
+  expect(rows[0].dataset.mine).toBe('false')
+  expect(rows[1]).toHaveTextContent('ali')
+  expect(rows[1]).toHaveTextContent('Lekam')
+  expect(rows[1].dataset.mine).toBe('true')
+  expect(rows[2]).toHaveTextContent(ayse.username)
+  expect(rows[2]).toHaveTextContent('doğru bildi, +5')
+  expect(rows[2].dataset.correct).toBe('true')
+  expect(rows[0].dataset.correct).toBe('false')
+})
+
+it('a spectator sees the feed but no guess box', async () => {
+  await show(playingView({ isPlayer: false }))
+  expect(screen.queryByRole('textbox', { name: 'Tahmin' })).not.toBeInTheDocument()
+  expect(screen.getByText('İzliyorsun')).toBeInTheDocument()
+  expect(within(screen.getByRole('log', { name: 'Tahminler' })).getAllByRole('listitem')).toHaveLength(2)
+})

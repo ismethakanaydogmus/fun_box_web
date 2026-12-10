@@ -1,5 +1,8 @@
-import type { ReactNode } from 'react'
+import { useEffect, useRef, type ReactNode } from 'react'
+import type { UserDto } from '../../lib/types'
+import { Avatar } from '../../ui/Avatar'
 import { Button } from '../../ui/Button'
+import type { FeedRow, KarisikPlayerView } from './types'
 
 /** A setup chip: dark when chosen. */
 export function Pick({
@@ -22,5 +25,109 @@ export function Pick({
     >
       {children}
     </Button>
+  )
+}
+
+const upper = (s: string) => s.toLocaleUpperCase('tr-TR')
+
+/** Tile edge: up to 9 tiles fit a 320px column. */
+const tileGrid = (n: number) => ({ gridTemplateColumns: `repeat(${n}, minmax(0, 2.75rem))` })
+
+/** The scrambled letters as game tiles; the hinted one is shown faded. */
+export function LetterTiles({ letters, dimIndex }: { letters: string; dimIndex?: number }) {
+  return (
+    <ul aria-label="Karışık harfler" className="grid justify-center gap-1.5" style={tileGrid(letters.length)}>
+      {[...letters].map((c, i) => {
+        const dim = i === dimIndex
+        return (
+          <li
+            key={i}
+            data-dim={dim}
+            className={`grid aspect-square place-items-center rounded-lg border-2 border-ink bg-mustard font-display text-[1.6rem] leading-none font-bold text-ink shadow-[2px_2px_0_var(--color-ink)] transition-opacity ${dim ? 'opacity-35' : ''}`}
+          >
+            {upper(c)}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** One box per letter: all filled once the word is known, else only the hint. */
+export function AnswerSlots({ length, word, hint }: { length: number; word?: string | null; hint?: string | null }) {
+  const letter = (i: number) => (word ? word[i] : i === 0 ? hint : null) ?? null
+  return (
+    <ul aria-label="Cevap" className="grid justify-center gap-1.5" style={tileGrid(length)}>
+      {Array.from({ length }, (_, i) => {
+        const c = letter(i)
+        return (
+          <li
+            key={i}
+            aria-label={c ? upper(c) : 'boş'}
+            className={`grid aspect-square place-items-center rounded-lg font-display text-xl leading-none font-bold ${
+              c ? 'border-2 border-ink bg-card' : 'border-2 border-dashed border-ink-soft/60 bg-paper'
+            } ${word ? 'text-felt' : ''}`}
+          >
+            {c ? upper(c) : ''}
+          </li>
+        )
+      })}
+    </ul>
+  )
+}
+
+/** The round's guesses, oldest first; it keeps itself scrolled to the newest. */
+export function Feed({
+  rows,
+  players,
+  meId,
+  timedOut = false,
+}: {
+  rows: FeedRow[]
+  players: KarisikPlayerView[]
+  meId: string | undefined
+  timedOut?: boolean
+}) {
+  const ref = useRef<HTMLDivElement>(null)
+  const last = rows.at(-1)?.id
+  useEffect(() => {
+    const el = ref.current
+    if (el) el.scrollTop = el.scrollHeight
+  }, [last, timedOut])
+  const who = (id: string): UserDto | undefined => players.find((p) => p.user.id === id)?.user
+
+  return (
+    <div ref={ref} role="log" aria-label="Tahminler" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 py-2">
+      {rows.length === 0 && !timedOut && <p className="py-6 text-center text-sm text-ink-soft">Tahminler burada görünecek.</p>}
+      <ul className="flex flex-col gap-1.5">
+        {rows.map((r) => {
+          const u = who(r.user)
+          const mine = r.user === meId
+          return (
+            <li
+              key={r.id}
+              data-mine={mine}
+              data-correct={r.correct}
+              className={`flex items-center gap-2 rounded-xl px-2.5 py-1.5 ${
+                r.correct ? 'border-2 border-ink bg-felt text-card' : mine ? 'bg-card/80' : ''
+              }`}
+            >
+              {u && <Avatar user={u} size={24} />}
+              <span className={`shrink-0 text-sm font-semibold ${r.correct ? '' : 'text-ink-soft'}`}>{u?.username ?? '?'}</span>
+              <span aria-hidden className={r.correct ? '' : 'text-ink-soft'}>
+                →
+              </span>
+              <span className="min-w-0 flex-1 truncate font-medium">{r.text}</span>
+              {r.correct && <span className="shrink-0 text-sm font-bold">✓ doğru bildi, +{r.points}</span>}
+            </li>
+          )
+        })}
+        {timedOut && (
+          <li className="rounded-xl border-2 border-dashed border-ink-soft/60 px-2.5 py-1.5 text-center text-sm font-semibold text-ink-soft">
+            Süre doldu
+          </li>
+        )}
+      </ul>
+    </div>
   )
 }

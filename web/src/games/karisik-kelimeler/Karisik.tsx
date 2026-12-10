@@ -1,4 +1,5 @@
 import type { RoomView } from '../../lib/types'
+import { KarisikRound } from './KarisikRound'
 import { KarisikSetup } from './KarisikSetup'
 import type { KarisikView } from './types'
 
@@ -9,6 +10,9 @@ export function Karisik({ room }: { room: RoomView }) {
   switch (view.stage) {
     case 'setup':
       return <KarisikSetup view={view} connected={room.players.filter((p) => p.connected).length} />
+    case 'playing':
+    case 'roundOver':
+      return <KarisikRound view={view} />
     default:
       return null
   }
