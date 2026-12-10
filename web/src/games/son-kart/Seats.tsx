@@ -63,15 +63,17 @@ export function Seats({
                   </svg>
                 )}
                 <Avatar user={s.user} size={42} dim={!s.connected} />
-                <span aria-hidden className="absolute -right-1.5 -bottom-0.5 flex items-end">
-                  {/* A small fan of backs, up to three, next to the count. */}
-                  {[0, 1, 2].slice(0, Math.min(s.cards, 3)).map((i, _, all) => (
-                    <span
-                      key={i}
-                      className="-mr-1.5 h-3.5 w-2.5 rounded-[3px] border-[1.5px] border-ink bg-ink"
-                      style={{ transform: `rotate(${(i - (all.length - 1) / 2) * 14}deg)` }}
-                    />
-                  ))}
+                <span aria-hidden className="absolute -right-2 -bottom-0.5 flex items-end gap-0.5">
+                  {/* A small fan of cards, up to three, next to the count. */}
+                  <span className="flex pb-0.5">
+                    {[0, 1, 2].slice(0, Math.min(s.cards, 3)).map((i, _, all) => (
+                      <span
+                        key={i}
+                        className="-ml-1.5 h-4 w-3 rounded-[3px] border-[1.5px] border-ink bg-card first:ml-0"
+                        style={{ transform: `rotate(${(i - (all.length - 1) / 2) * 16}deg)` }}
+                      />
+                    ))}
+                  </span>
                   <span
                     className={`relative min-w-6 rounded-full border-2 border-ink px-1 text-center text-xs font-bold tabular-nums ${s.lastCard ? 'bg-brick text-card' : 'bg-card'}`}
                   >
