@@ -41,7 +41,7 @@ export function Seats({
             <li
               key={s.user.id}
               data-user={s.user.id}
-              aria-label={`${s.user.username}, ${s.lastCard ? 'son kart' : `${s.cards} kart`}`}
+              aria-label={`${s.user.username}, ${s.lastCard ? 'son kart' : `${s.cards} kart`}${s.connected ? '' : ', bağlantı yok'}`}
               aria-current={on ? 'true' : undefined}
               className="flex w-16 shrink-0 flex-col items-center gap-0.5"
             >
@@ -63,11 +63,20 @@ export function Seats({
                   </svg>
                 )}
                 <Avatar user={s.user} size={42} dim={!s.connected} />
-                <span
-                  aria-hidden
-                  className={`absolute -right-0.5 -bottom-0.5 min-w-6 rounded-full border-2 border-ink px-1 text-center text-xs font-bold tabular-nums ${s.lastCard ? 'bg-brick text-card' : 'bg-card'}`}
-                >
-                  {s.cards}
+                <span aria-hidden className="absolute -right-1.5 -bottom-0.5 flex items-end">
+                  {/* A small fan of backs, up to three, next to the count. */}
+                  {[0, 1, 2].slice(0, Math.min(s.cards, 3)).map((i, _, all) => (
+                    <span
+                      key={i}
+                      className="-mr-1.5 h-3.5 w-2.5 rounded-[3px] border-[1.5px] border-ink bg-ink"
+                      style={{ transform: `rotate(${(i - (all.length - 1) / 2) * 14}deg)` }}
+                    />
+                  ))}
+                  <span
+                    className={`relative min-w-6 rounded-full border-2 border-ink px-1 text-center text-xs font-bold tabular-nums ${s.lastCard ? 'bg-brick text-card' : 'bg-card'}`}
+                  >
+                    {s.cards}
+                  </span>
                 </span>
               </span>
               <span aria-hidden className={`w-full truncate text-center text-xs ${s.user.id === meId ? 'font-bold' : ''}`}>

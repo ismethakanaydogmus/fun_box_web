@@ -41,6 +41,16 @@ export function SonKartTable({ view }: { view: SonKartView }) {
   useFlights(view.lastMove, root, user?.id)
 
   const at = { hand: view.handNo, turn: view.turn }
+  // One answer per state: a quick second tap before the server replies would only earn an error toast.
+  const sent = useRef<string | null>(null)
+  const state = `${view.handNo}-${view.turn}-${view.drawn ?? ''}-${view.penalty}`
+  function send(action: string, payload: object, key = state) {
+    if (sent.current === key) return
+    sent.current = key
+    void act(action, payload).then((ok) => {
+      if (!ok && sent.current === key) sent.current = null
+    })
+  }
   const me = user?.id
   const justCalled = view.lastMove?.kind === 'call' && view.lastMove.user === me
   const canCall = view.isPlayer && (view.catchable === me || (myTurn && view.hand.length === 2 && !justCalled))
@@ -57,9 +67,12 @@ export function SonKartTable({ view }: { view: SonKartView }) {
       return
     }
     setPicking(null)
-    void act('play', color ? { ...at, card: card.id, color } : { ...at, card: card.id })
+    send('play', color ? { ...at, card: card.id, color } : { ...at, card: card.id })
   }
-  const draw = () => void act('draw', at)
+  const draw = () => send('draw', at)
+  const thrown = view.lastMove?.kind === 'play' && (view.lastMove.card?.kind === 'arti2' || view.lastMove.card?.kind === 'arti4') ? view.lastMove : null
+  const thrower = thrown && view.seats.find((s) => s.user.id === thrown.user)?.user.username
+  const aktar = view.settings.stacking && view.playable.length > 0 ? ' ya da aktar' : ''
 
   return (
     <div ref={root} className="flex flex-col gap-2" style={{ height }}>
@@ -72,7 +85,7 @@ export function SonKartTable({ view }: { view: SonKartView }) {
         <div className="flex items-center justify-center gap-6">
           <button
             type="button"
-            aria-label={`Çekme destesi, ${view.drawPile} kart`}
+            aria-label={canDraw ? `Kart çek, destede ${view.drawPile} kart` : `Çekme destesi, ${view.drawPile} kart`}
             disabled={!canDraw}
             onClick={draw}
             className="relative disabled:cursor-default"
@@ -106,7 +119,8 @@ export function SonKartTable({ view }: { view: SonKartView }) {
 
         {view.penalty > 0 && (
           <span
-            aria-label="Birikmiş ceza"
+            role="img"
+            aria-label={`Birikmiş ceza +${view.penalty}`}
             className="absolute top-3 right-3 rotate-6 rounded-full border-2 border-ink bg-brick px-2.5 py-0.5 font-display text-xl font-black text-card"
           >
             +{view.penalty}
@@ -148,7 +162,9 @@ export function SonKartTable({ view }: { view: SonKartView }) {
 
       <div className="flex shrink-0 items-center justify-between gap-3 px-1">
         <p className={`font-semibold ${myTurn ? 'text-felt' : ''}`}>{owe > 0
-            ? `+${owe} çekiyorsun${view.settings.stacking && view.playable.length > 0 ? ' ya da aktar' : ''}`
+            ? thrower && thrown?.card
+              ? `${thrower} ${thrown.card.kind === 'arti2' ? '+2' : '+4'} attı, ${owe} kart çekiyorsun${aktar}`
+              : `+${owe} çekiyorsun${aktar}`
             : myTurn
               ? 'Sıra sende'
               : turnName
@@ -173,13 +189,13 @@ export function SonKartTable({ view }: { view: SonKartView }) {
             {canCatch && (
               <Button
                 className="flex-1 bg-brick! text-lg font-black text-card!"
-                onClick={() => void act('catch', { hand: view.handNo, target: view.catchable })}
+                onClick={() => send('catch', { hand: view.handNo, target: view.catchable }, `catch-${view.lastMove?.seq}`)}
               >
                 Yakala!
               </Button>
             )}
             {canCall && (
-              <Button className="flex-1 bg-mustard! font-black" onClick={() => void act('call', { hand: view.handNo })}>
+              <Button className="flex-1 bg-mustard! font-black" onClick={() => send('call', { hand: view.handNo }, `call-${view.lastMove?.seq}`)}>
                 Son kart!
               </Button>
             )}
@@ -192,7 +208,7 @@ export function SonKartTable({ view }: { view: SonKartView }) {
                 Kart çek
               </Button>
             ) : myTurn ? (
-              <Button className="flex-1" onClick={() => void act('pass', at)}>
+              <Button className="flex-1" onClick={() => send('pass', at)}>
                 Pas
               </Button>
             ) : null}

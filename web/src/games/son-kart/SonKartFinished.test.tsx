@@ -31,3 +31,8 @@ it('others wait for the host', () => {
   render(renderWith(<SonKartFinished view={finishedView()} />, { rt: fakeRealtime() }))
   expect(screen.getByText('Oda sahibi lobiye dönünce yeni oyun seçilir.')).toBeInTheDocument()
 })
+
+it('with nobody left at the table there is no winner to name', () => {
+  render(renderWith(<SonKartFinished view={finishedView({ winners: [], seats: [], result: null })} />, { rt: fakeRealtime() }))
+  expect(screen.getByRole('heading', { name: 'Oyun bitti' })).toBeInTheDocument()
+})

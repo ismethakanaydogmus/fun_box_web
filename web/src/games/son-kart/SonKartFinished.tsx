@@ -14,7 +14,12 @@ export function SonKartFinished({ view }: { view: SonKartView }) {
   const toast = useToast()
   useWakeLock(true)
   const name = (id: string) => view.seats.find((s) => s.user.id === id)?.user.username ?? ''
-  const title = view.winners.length === 1 ? `${name(view.winners[0])} kazandı!` : `Berabere: ${andList(view.winners.map(name))}`
+  const title =
+    view.winners.length === 0
+      ? 'Oyun bitti'
+      : view.winners.length === 1
+        ? `${name(view.winners[0])} kazandı!`
+        : `Berabere: ${andList(view.winners.map(name))}`
 
   async function toLobby() {
     const r = await invoke<string>('EndGame').catch((e: Error) => e.message)
