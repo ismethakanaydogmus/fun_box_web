@@ -396,6 +396,8 @@ public sealed class SonKartSession(
         else
         {
             var who = TurnUser;
+            // Like a draw by hand, the timeout's draw ends the chance to catch whoever forgot.
+            _catchable = null;
             if (!_hasDrawn) Record(who, "draw", count: Take(who, 1).Count);
             NewTurn(Step(_turnIdx, 1));
         }
@@ -419,7 +421,8 @@ public sealed class SonKartSession(
             _seats.RemoveAt(i);
             if (_catchable == id) _catchable = null;
             if (_seats.Count == 0) break;
-            if (i < _starterIdx || _starterIdx >= _seats.Count) _starterIdx = Math.Max(0, _starterIdx - 1) % _seats.Count;
+            // The next hand starts one seat after the starter: when the starter leaves, that is whoever now holds their seat.
+            if (i <= _starterIdx) _starterIdx = (_starterIdx - 1 + _seats.Count) % _seats.Count;
             if (onTurn)
             {
                 // Whoever sat after the leaver in the playing direction takes the turn; any penalty is dropped with them.
