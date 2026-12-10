@@ -16,27 +16,30 @@ const banner = (v: KarisikView) => <SolvedBanner stage={v.stage} solved={v.solve
 
 it('pops up when someone gets the word, then goes away', () => {
   const { rerender } = render(banner(playingView()))
-  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  // The live region is there from the start, empty, so screen readers announce the text when it arrives.
+  expect(screen.getByRole('status')).toBeEmptyDOMElement()
 
   rerender(banner(roundOverView()))
   expect(screen.getByRole('status')).toHaveTextContent('ayse doğru bildi! +5')
+  expect(screen.getByTestId('solved-banner')).toBeVisible()
   expect(vibrate).toHaveBeenCalledTimes(1)
   expect(vibrate).toHaveBeenCalledWith(60)
 
   rerender(banner(roundOverView()))
   act(() => vi.advanceTimersByTime(2_500))
-  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(screen.getByRole('status')).toBeEmptyDOMElement()
+  expect(screen.queryByTestId('solved-banner')).not.toBeInTheDocument()
   expect(vibrate).toHaveBeenCalledTimes(1)
 })
 
 it('stays away when the screen opens on a finished round', () => {
   render(banner(roundOverView()))
-  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(screen.getByRole('status')).toBeEmptyDOMElement()
   expect(vibrate).not.toHaveBeenCalled()
 })
 
 it('stays away when time ran out', () => {
   const { rerender } = render(banner(playingView()))
   rerender(banner(roundOverView({ solved: null })))
-  expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  expect(screen.getByRole('status')).toBeEmptyDOMElement()
 })

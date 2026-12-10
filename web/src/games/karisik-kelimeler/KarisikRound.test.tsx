@@ -26,7 +26,7 @@ it('shows the word number, the letters, empty answer boxes and the clock', async
   expect(tiles().map((t) => t.textContent)).toEqual(['L', 'E', 'M', 'K', 'A'])
   expect(slots()).toHaveLength(5)
   for (const s of slots()) expect(s).toHaveAccessibleName('boş')
-  expect(screen.getByLabelText('Kalan süre')).toHaveTextContent('45')
+  expect(screen.getByRole('timer', { name: 'Kalan süre' })).toHaveTextContent('45')
   expect(screen.getByLabelText('Kalan süre')).not.toHaveClass('text-brick')
   expect(screen.getByText('Şimdi bilen 5 puan alır')).toBeInTheDocument()
 })

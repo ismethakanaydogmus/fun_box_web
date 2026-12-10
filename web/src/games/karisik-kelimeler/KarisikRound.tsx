@@ -36,7 +36,7 @@ export function KarisikRound({ view }: { view: KarisikView }) {
   useLayoutEffect(() => {
     const el = root.current
     if (el) setTop(el.getBoundingClientRect().top + window.scrollY)
-  }, [])
+  }, [vh])
   const height = vh - top >= MIN_COLUMN ? vh - top - 16 : vh
   // With the keyboard open the column is the whole visible screen: line it up with it.
   const align = () => {
@@ -50,7 +50,7 @@ export function KarisikRound({ view }: { view: KarisikView }) {
   const canType = playing && view.isPlayer
   // A new word: the cursor is ready in the box (desktop and Android also open the keyboard).
   useEffect(() => {
-    if (canType) box.current?.focus()
+    if (canType) box.current?.focus({ preventScroll: true })
   }, [canType, view.round])
   const hurry = playing && left <= HURRY_MS
   const dimIndex = view.hint && view.scrambled ? [...view.scrambled].indexOf(view.hint) : -1
@@ -71,7 +71,7 @@ export function KarisikRound({ view }: { view: KarisikView }) {
 
   function send(e: FormEvent) {
     e.preventDefault()
-    box.current?.focus()
+    box.current?.focus({ preventScroll: true })
     if (!ready) return
     const guess = text.trim()
     const round = view.round
@@ -95,7 +95,7 @@ export function KarisikRound({ view }: { view: KarisikView }) {
               style={{ width: `${Math.min(100, (left / ROUND_MS) * 100)}%` }}
             />
           </div>
-          <span aria-label="Kalan süre" className={`w-7 text-right font-bold tabular-nums ${hurry ? 'text-brick' : ''}`}>
+          <span role="timer" aria-label="Kalan süre" className={`w-7 text-right font-bold tabular-nums ${hurry ? 'text-brick' : ''}`}>
             {Math.ceil(left / 1000)}
           </span>
         </div>

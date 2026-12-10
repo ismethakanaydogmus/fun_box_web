@@ -7,7 +7,7 @@ public enum WordBand { Short, Medium, Long }
 
 public static class KarisikRules
 {
-    public const int RoundSeconds = 45, HintSecondsLeft = 20, MaxGuessLength = 20, MaxFeed = 200;
+    public const int RoundSeconds = 45, HintSecondsLeft = 20, MaxGuessLength = 20, MaxFeed = 100;
     public static readonly TimeSpan GuessCooldown = TimeSpan.FromSeconds(1);
 
     private static readonly CultureInfo Tr = CultureInfo.GetCultureInfo("tr-TR");

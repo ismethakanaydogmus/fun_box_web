@@ -107,7 +107,7 @@ public class KarisikSessionTests
         Assert.Equal("Tahmin en fazla 20 karakter olabilir.", await t.Guess(t.Host, new string('a', 21)));
         Assert.Null(await t.Guess(t.Host, new string('a', 20)));
         Assert.Equal("Bu turda oynamıyorsun.", await t.Guess(late, "kalem"));
-        Assert.Null(await t.Act(t.Host, "guess", new { round = 7, text = "kalem" })); // another round: ignored
+        Assert.Equal("Tur bitti.", await t.Act(t.Host, "guess", new { round = 7, text = "kalem" })); // another round: refused, nothing to broadcast
         Assert.Single(t.V.Feed);
     }
 
@@ -248,20 +248,20 @@ public class KarisikSessionTests
     }
 
     [Fact]
-    public async Task Feed_KeepsTheLast200()
+    public async Task Feed_KeepsTheLast100()
     {
         var t = new KarisikTable(others: 9);
         await t.Begin();
-        for (var second = 0; second < 21; second++)
+        for (var second = 0; second < 11; second++)
         {
             t.Time.Advance(TimeSpan.FromSeconds(1));
             for (var i = 0; i < 10; i++)
-                if (second * 10 + i < 205) Assert.Null(await t.Guess(t[i], "elma", wait: false));
+                if (second * 10 + i < 105) Assert.Null(await t.Guess(t[i], "elma", wait: false));
         }
 
-        Assert.Equal(200, t.V.Feed.Count);
+        Assert.Equal(100, t.V.Feed.Count);
         Assert.Equal(6, t.V.Feed[0].Id);
-        Assert.Equal(205, t.V.Feed[^1].Id);
+        Assert.Equal(105, t.V.Feed[^1].Id);
     }
 
     // ---------- next and finish ----------

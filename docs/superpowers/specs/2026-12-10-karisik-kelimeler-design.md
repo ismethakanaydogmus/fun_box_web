@@ -80,7 +80,7 @@ Süre ayar değildir: her tur 45 saniyedir. *(kullanıcı)* Oyuncular, başlatma
 - Bekleme süresi dolmadan gelen tahmin reddedilir ve akışa düşmez.
 - Tur bitince ya da süre dolunca gelen tahmin reddedilir ("Tur bitti.").
 - İzleyiciler tahmin gönderemez.
-- Akış, turdaki tahminleri gönderiliş sırasıyla tutar. Bir turda en fazla 200 satır gösterilir; fazlası en eskiden düşer. *(benim kararım)*
+- Akış, turdaki tahminleri gönderiliş sırasıyla tutar. Bir turda en fazla 100 satır gösterilir; fazlası en eskiden düşer. *(benim kararım)*
 
 ## 8. Bağlantı
 

@@ -136,7 +136,7 @@ export function Feed({
 export function Standings({ players, winners = [], compact = false }: { players: KarisikPlayerView[]; winners?: string[]; compact?: boolean }) {
   const ranked = [...players].sort((a, b) => b.total - a.total)
   return (
-    <ol aria-label="Sıralama" className={compact ? 'flex flex-wrap justify-center gap-1.5' : 'flex flex-col gap-2'}>
+    <ol aria-label="Sıralama" className={compact ? 'flex max-h-[4.5rem] flex-wrap justify-center gap-1.5 overflow-y-auto' : 'flex flex-col gap-2'}>
       {ranked.map((p) => {
         const place = 1 + ranked.filter((o) => o.total > p.total).length
         const label = `${place}. ${p.user.username}, ${p.total} puan`

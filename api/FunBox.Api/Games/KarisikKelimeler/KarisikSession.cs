@@ -132,8 +132,8 @@ public sealed class KarisikSession(
     {
         if (Stage == "setup") return "Oyun başlamadı.";
         if (!_playing.Contains(userId)) return "Bu turda oynamıyorsun.";
-        if (IntProp(p, "round") != _round) return null;
-        if (Stage != "playing") return "Tur bitti.";
+        // A guess for another word is refused, not ignored: an "ok" would make the hub resend the whole room.
+        if (IntProp(p, "round") != _round || Stage != "playing") return "Tur bitti.";
         var text = StrProp(p, "text")?.Trim();
         if (string.IsNullOrEmpty(text)) return "Tahmin boş olamaz.";
         if (text.Length > KarisikRules.MaxGuessLength) return "Tahmin en fazla 20 karakter olabilir.";
