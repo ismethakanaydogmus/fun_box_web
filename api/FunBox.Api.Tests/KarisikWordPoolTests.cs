@@ -25,7 +25,7 @@ public class KarisikWordPoolTests
     public void EveryWord_Is4To9AllowedLetters()
     {
         var ok = new Regex("^[abcçdefgğhıijklmnoöprsştuüvyz]{4,9}$");
-        Assert.Empty(Words.Where(w => !ok.IsMatch(w)));
+        Assert.Empty(Words.Where(w => !ok.IsMatch(w)).ToList());
     }
 
     [Fact]
@@ -48,5 +48,5 @@ public class KarisikWordPoolTests
 
     [Fact]
     public void NoBannedWords() =>
-        Assert.Empty(Words.Where(w => !Allowed.Contains(w) && Banned.Any(w.StartsWith)));
+        Assert.Empty(Words.Where(w => !Allowed.Contains(w) && Banned.Any(w.StartsWith)).ToList());
 }
