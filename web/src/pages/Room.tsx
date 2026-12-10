@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
 import { IsimSehir } from '../games/isim-sehir/IsimSehir'
+import { Karisik } from '../games/karisik-kelimeler/Karisik'
 import { Muhtemel } from '../games/kim-daha-muhtemel/Muhtemel'
 import { Tabu } from '../games/tabu/Tabu'
 import { Tombala } from '../games/tombala/Tombala'
@@ -22,6 +23,7 @@ const GAMES = [
   { key: 'tombala', name: 'Tombala', blurb: 'Kartını al, sayılar çekilsin, ilk çinkoyu kap.', ready: true },
   { key: 'isim-sehir', name: 'İsim Şehir', blurb: 'Harf çekilir, kategorileri herkesten önce doldur.', ready: true },
   { key: 'kim-daha-muhtemel', name: 'Kim Daha Muhtemel', blurb: 'Soruyu oku, en çok kime uyduğunu oyla.', ready: true },
+  { key: 'karisik-kelimeler', name: 'Karışık Kelimeler', blurb: 'Karışık harflerden kelimeyi ilk sen bul.', ready: true },
 ]
 
 /** The game screen for the room's selected game; each game owns everything it shows. */
@@ -30,6 +32,7 @@ const GAME_SCREENS: Record<string, (room: RoomView) => ReactNode> = {
   tombala: (room) => <Tombala room={room} />,
   'isim-sehir': (room) => <IsimSehir room={room} />,
   'kim-daha-muhtemel': (room) => <Muhtemel room={room} />,
+  'karisik-kelimeler': (room) => <Karisik room={room} />,
 }
 
 function Ticket({ code }: { code: string }) {
