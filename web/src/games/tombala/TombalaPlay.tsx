@@ -7,6 +7,48 @@ import { useGameAction } from '../useGameAction'
 import { TicketGrid } from './TicketGrid'
 import { claimLabel, STAGE_NAMES, type TombalaView } from './types'
 
+const VIBRATE_KEY = 'funbox.tombala.vibrate'
+
+/** Whether to vibrate on each new number: on unless this device turned it off. */
+function useVibrateSetting(): [boolean, (on: boolean) => void] {
+  const [on, setOn] = useState(() => {
+    try {
+      return localStorage.getItem(VIBRATE_KEY) !== 'off'
+    } catch {
+      return true
+    }
+  })
+  const set = (next: boolean) => {
+    setOn(next)
+    try {
+      localStorage.setItem(VIBRATE_KEY, next ? 'on' : 'off')
+    } catch {
+      // private mode: the choice lasts for this visit only
+    }
+  }
+  return [on, set]
+}
+
+/** A round switch with a vibrating phone; crossed out when off. */
+function VibrateToggle({ on, onChange }: { on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <button
+      type="button"
+      aria-label="Titreşim"
+      aria-pressed={on}
+      title={on ? 'Titreşim açık' : 'Titreşim kapalı'}
+      onClick={() => onChange(!on)}
+      className={`piece press grid size-11 shrink-0 place-items-center rounded-full ${on ? 'bg-felt text-card' : 'bg-card text-ink-soft'}`}
+    >
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden>
+        <rect x="8" y="4" width="8" height="16" rx="2" />
+        <path d="M4 9v6M20 9v6" />
+        {!on && <path d="M3 3l18 18" />}
+      </svg>
+    </button>
+  )
+}
+
 /** The drawing stage: last number, my cards to mark, the claim button, and the host's draw button. */
 export function TombalaPlay({ view }: { view: TombalaView }) {
   const d = view.drawing!
@@ -16,10 +58,22 @@ export function TombalaPlay({ view }: { view: TombalaView }) {
   const last = d.drawn.at(-1)
   const cooldown = useCountdown(d.drawCooldownMs, d)
   const blocked = useCountdown(d.drawBlockedMs, d)
+  const [vibrate, setVibrate] = useVibrateSetting()
 
+  // Only a number drawn while the screen is open buzzes, not the one already there when it opens.
+  const shownLast = useRef(last)
   useEffect(() => {
-    if (last !== undefined) navigator.vibrate?.(40)
-  }, [last])
+    if (last === shownLast.current) return
+    shownLast.current = last
+    if (vibrate && last !== undefined) navigator.vibrate?.(40)
+  }, [last, vibrate])
+
+  function changeVibrate(on: boolean) {
+    setVibrate(on)
+    if (!on) return
+    if ('vibrate' in navigator) navigator.vibrate(40)
+    else toast('Bu telefonun tarayıcısı titreşimi desteklemiyor.', 'error')
+  }
 
   const seenWinners = useRef(d.winners.length)
   useEffect(() => {
@@ -49,9 +103,12 @@ export function TombalaPlay({ view }: { view: TombalaView }) {
         </div>
         <div className="flex flex-col items-start gap-2">
           <p className="text-ink-soft">{d.drawn.length === 0 ? 'Henüz sayı çekilmedi.' : `${d.drawn.length} sayı çekildi, ${90 - d.drawn.length} kaldı.`}</p>
-          <Button className="min-h-10 px-3 text-sm" onClick={() => setShowDrawn(true)}>
-            Çekilenler ({d.drawn.length})
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button className="min-h-10 px-3 text-sm" onClick={() => setShowDrawn(true)}>
+              Çekilenler ({d.drawn.length})
+            </Button>
+            <VibrateToggle on={vibrate} onChange={changeVibrate} />
+          </div>
         </div>
       </section>
 
