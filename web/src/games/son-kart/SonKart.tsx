@@ -1,5 +1,7 @@
 import type { RoomView } from '../../lib/types'
 import { Shout } from './Shout'
+import { SonKartFinished } from './SonKartFinished'
+import { SonKartHandOver } from './SonKartHandOver'
 import { SonKartSetup } from './SonKartSetup'
 import { SonKartTable } from './SonKartTable'
 import type { SonKartView } from './types'
@@ -22,7 +24,9 @@ function screenFor(view: SonKartView) {
       return <SonKartSetup view={view} />
     case 'playing':
       return <SonKartTable view={view} />
+    case 'handOver':
+      return <SonKartHandOver view={view} />
     default:
-      return null
+      return <SonKartFinished view={view} />
   }
 }
