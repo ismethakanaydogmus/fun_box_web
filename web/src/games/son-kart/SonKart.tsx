@@ -1,5 +1,6 @@
 import type { RoomView } from '../../lib/types'
 import { SonKartSetup } from './SonKartSetup'
+import { SonKartTable } from './SonKartTable'
 import type { SonKartView } from './types'
 
 /** Picks the Son Kart screen for the game's stage. */
@@ -9,6 +10,8 @@ export function SonKart({ room }: { room: RoomView }) {
   switch (view.stage) {
     case 'setup':
       return <SonKartSetup view={view} />
+    case 'playing':
+      return <SonKartTable view={view} />
     default:
       return null
   }

@@ -1,0 +1,111 @@
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { fakeRealtime, renderWith } from '../../test/fakes'
+import { can, me, tableView, waitingView } from './fixtures'
+import { SonKartTable } from './SonKartTable'
+import type { SonKartView } from './types'
+
+beforeEach(() => vi.stubGlobal('fetch', vi.fn(async () => Response.json({ token: 't', user: me }))))
+afterEach(() => vi.unstubAllGlobals())
+
+async function show(view: SonKartView = tableView(), rt = fakeRealtime()) {
+  const r = render(renderWith(<SonKartTable view={view} />, { rt }))
+  await screen.findByText(view.isPlayer ? /^Sıra (sende|\S+'[dt][ae])$/ : 'İzliyorsun')
+  return { rt, ...r }
+}
+
+const hand = () => within(screen.getByRole('list', { name: 'Elim' }))
+const btn = (name: string) => screen.getByRole('button', { name })
+
+it('labels every seat with its card count', async () => {
+  await show()
+  for (const name of ['veli, 7 kart', 'ali, 5 kart', 'ayse, son kart', 'can, 7 kart'])
+    expect(screen.getByRole('listitem', { name })).toBeInTheDocument()
+})
+
+it('shows the top card, the color and whose turn with the clock', async () => {
+  await show()
+  expect(within(screen.getByRole('region', { name: 'Ortadaki kart' })).getByRole('img', { name: 'Çuha 5' })).toBeInTheDocument()
+  expect(screen.getByText('Renk: Çuha')).toBeInTheDocument()
+  expect(screen.getByText('Sıra sende')).toBeInTheDocument()
+  expect(screen.getByRole('timer', { name: 'Kalan süre' })).toHaveTextContent('45')
+})
+
+it('lists my cards in the order the server sorted them', async () => {
+  await show()
+  expect(hand().getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual([
+    'Çuha 3',
+    'Çuha Atla',
+    'Hardal 5',
+    'Mürdüm 9',
+    'Renk',
+  ])
+  expect(hand().getByRole('button', { name: 'Mürdüm 9' })).toBeDisabled()
+})
+
+it('first tap picks a card, the second plays it', async () => {
+  const { rt } = await show()
+  const c3 = hand().getByRole('button', { name: 'Çuha 3' })
+  await userEvent.click(c3)
+  expect(c3).toHaveAttribute('aria-pressed', 'true')
+  expect(rt.invoke).not.toHaveBeenCalled()
+  await userEvent.click(c3)
+  expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'play', { hand: 1, turn: 6, card: 1 })
+})
+
+it('a wild asks for a color before it is played', async () => {
+  const { rt } = await show()
+  const wild = hand().getByRole('button', { name: 'Renk' })
+  await userEvent.click(wild)
+  await userEvent.click(wild)
+  expect(rt.invoke).not.toHaveBeenCalled()
+  const picker = screen.getByRole('group', { name: 'Renk seç' })
+  await userEvent.click(within(picker).getByRole('button', { name: 'Mürdüm' }))
+  expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'play', { hand: 1, turn: 6, card: 5, color: 'murdum' })
+})
+
+it('draws, then can pass', async () => {
+  const rt = fakeRealtime()
+  const { rerender } = await show(tableView(), rt)
+  await userEvent.click(btn('Kart çek'))
+  expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'draw', { hand: 1, turn: 6 })
+  rerender(renderWith(<SonKartTable view={tableView({ drawn: 9, playable: [] })} />, { rt }))
+  expect(screen.queryByRole('button', { name: 'Kart çek' })).not.toBeInTheDocument()
+  await userEvent.click(btn('Pas'))
+  expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'pass', { hand: 1, turn: 6 })
+})
+
+it('on someone else’s turn says whose and keeps my cards in hand', async () => {
+  const { rt } = await show(waitingView())
+  expect(screen.getByText("Sıra ayse'de")).toBeInTheDocument()
+  for (const b of hand().getAllByRole('button')) expect(b).toBeDisabled()
+  expect(screen.queryByRole('button', { name: 'Kart çek' })).not.toBeInTheDocument()
+  await userEvent.click(hand().getByRole('button', { name: 'Çuha 3' }))
+  expect(rt.invoke).not.toHaveBeenCalled()
+})
+
+it('names follow Turkish vowel harmony', async () => {
+  await show(waitingView({ turnUser: can.id }))
+  expect(screen.getByText("Sıra can'da")).toBeInTheDocument()
+})
+
+it('a spectator sees the table but no hand', async () => {
+  await show(tableView({ isPlayer: false, hand: [], playable: [], turnUser: can.id }))
+  expect(screen.queryByRole('list', { name: 'Elim' })).not.toBeInTheDocument()
+  expect(screen.getByText('İzliyorsun')).toBeInTheDocument()
+  expect(screen.getByRole('listitem', { name: 'ayse, son kart' })).toBeInTheDocument()
+})
+
+it('buzzes once when my turn comes', async () => {
+  const vibrate = vi.fn()
+  Object.defineProperty(navigator, 'vibrate', { value: vibrate, configurable: true })
+  const rt = fakeRealtime()
+  const { rerender } = await show(waitingView(), rt)
+  expect(vibrate).not.toHaveBeenCalled()
+  rerender(renderWith(<SonKartTable view={tableView({ turn: 7 })} />, { rt }))
+  expect(vibrate).toHaveBeenCalledWith(40)
+  rerender(renderWith(<SonKartTable view={tableView({ turn: 7, remainingMs: 30_000 })} />, { rt }))
+  expect(vibrate).toHaveBeenCalledTimes(1)
+  delete (navigator as { vibrate?: unknown }).vibrate
+})
