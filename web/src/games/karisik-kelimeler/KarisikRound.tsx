@@ -31,13 +31,18 @@ export function KarisikRound({ view }: { view: KarisikView }) {
   const root = useRef<HTMLDivElement>(null)
   const vh = useViewportHeight()
   const [top, setTop] = useState(0)
+  const [below, setBelow] = useState(0)
   useWakeLock(true)
 
   useLayoutEffect(() => {
     const el = root.current
-    if (el) setTop(el.getBoundingClientRect().top + window.scrollY)
+    if (!el) return
+    setTop(el.getBoundingClientRect().top + window.scrollY)
+    setBelow(spaceBelow(el))
   }, [vh])
-  const height = vh - top >= MIN_COLUMN ? vh - top - 16 : vh
+  // The page fits the screen exactly, the room's own links below included, so nothing but the feed scrolls.
+  const fit = vh - top - below
+  const height = fit >= MIN_COLUMN ? fit : vh
   // With the keyboard open the column is the whole visible screen: line it up with it.
   const align = () => {
     if (height === vh) root.current?.scrollIntoView?.({ block: 'end' })
@@ -84,7 +89,7 @@ export function KarisikRound({ view }: { view: KarisikView }) {
 
   return (
     <div ref={root} className="flex flex-col gap-3" style={{ height }}>
-      <section className="piece flex shrink-0 flex-col gap-3 p-4">
+      <section className="piece flex shrink-0 touch-none flex-col gap-3 p-4">
         <div className="flex items-center gap-3">
           <p className="text-sm font-semibold text-ink-soft">
             Kelime {view.round}/{view.settings.words}
@@ -164,4 +169,23 @@ export function KarisikRound({ view }: { view: KarisikView }) {
       <SolvedBanner stage={view.stage} solved={view.solved} players={view.players} />
     </div>
   )
+}
+
+/** What the page puts under the round column: the room's links, gaps and padding (fixed layers do not count). */
+function spaceBelow(el: HTMLElement) {
+  const parent = el.parentElement
+  if (!parent) return 0
+  const gap = parseFloat(getComputedStyle(parent).rowGap) || 0
+  let space = 0
+  for (let n = el.nextElementSibling; n; n = n.nextElementSibling) {
+    if (getComputedStyle(n).position === 'fixed') continue
+    const box = n.getBoundingClientRect().height
+    if (box > 0) space += box + gap
+  }
+  let up: HTMLElement | null = parent
+  while (up && up !== document.body) {
+    space += parseFloat(getComputedStyle(up).paddingBottom) || 0
+    up = up.parentElement
+  }
+  return space
 }

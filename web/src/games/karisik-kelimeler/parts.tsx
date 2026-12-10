@@ -1,4 +1,4 @@
-import { useEffect, useRef, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import type { UserDto } from '../../lib/types'
 import { Avatar } from '../../ui/Avatar'
 import { Button } from '../../ui/Button'
@@ -76,7 +76,11 @@ export function AnswerSlots({ length, word, hint }: { length: number; word?: str
   )
 }
 
-/** The round's guesses, oldest first; it keeps itself scrolled to the newest. */
+/**
+ * The round's guesses, oldest first, scrolling inside itself. While I am at the bottom it follows the newest
+ * guess (also when it gets shorter, as the keyboard opens); scrolled up to read older ones, it stays put and
+ * offers a button back to the newest. My own guess always brings me down.
+ */
 export function Feed({
   rows,
   players,
@@ -89,15 +93,40 @@ export function Feed({
   timedOut?: boolean
 }) {
   const ref = useRef<HTMLDivElement>(null)
-  const last = rows.at(-1)?.id
-  useEffect(() => {
+  const atBottom = useRef(true)
+  const [unseen, setUnseen] = useState(false)
+  const last = rows.at(-1)
+  const toBottom = () => {
     const el = ref.current
     if (el) el.scrollTop = el.scrollHeight
-  }, [last, timedOut])
+    atBottom.current = true
+    setUnseen(false)
+  }
+  useLayoutEffect(() => {
+    if (atBottom.current || last?.user === meId) toBottom()
+    // eslint-disable-next-line react/set-state-in-effect -- answers where the list is scrolled, which only the DOM knows
+    else if (last) setUnseen(true)
+  }, [last?.id, timedOut]) // eslint-disable-line react-hooks/exhaustive-deps -- once per new row
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof ResizeObserver === 'undefined') return
+    const ro = new ResizeObserver(() => {
+      if (atBottom.current) el.scrollTop = el.scrollHeight
+    })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+  function onScroll() {
+    const el = ref.current
+    if (!el) return
+    atBottom.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 8
+    if (atBottom.current) setUnseen(false)
+  }
   const who = (id: string): UserDto | undefined => players.find((p) => p.user.id === id)?.user
 
   return (
-    <div ref={ref} role="log" aria-label="Tahminler" className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 py-2">
+    <div className="relative flex min-h-0 flex-1 flex-col">
+    <div ref={ref} role="log" aria-label="Tahminler" onScroll={onScroll} className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 py-2">
       {rows.length === 0 && !timedOut && <p className="py-6 text-center text-sm text-ink-soft">Tahminler burada görünecek.</p>}
       <ul className="flex flex-col gap-1.5">
         {rows.map((r) => {
@@ -128,6 +157,17 @@ export function Feed({
           </li>
         )}
       </ul>
+    </div>
+      {unseen && (
+        <button
+          type="button"
+          aria-label="En yeni tahminler"
+          onClick={toBottom}
+          className="piece press absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-ink! px-4 py-1.5 text-sm font-semibold text-card"
+        >
+          En yeni tahminler <span aria-hidden>↓</span>
+        </button>
+      )}
     </div>
   )
 }
