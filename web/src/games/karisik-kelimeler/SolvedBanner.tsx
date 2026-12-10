@@ -52,7 +52,7 @@ export function SolvedBanner({ stage, solved, players }: { stage: KarisikStage; 
         role="status"
         className="piece flex max-w-full flex-col items-center gap-1 bg-felt! px-6 py-5 text-center text-card"
       >
-        <span className="max-w-full truncate font-display text-3xl leading-tight font-black">{name}</span>
+        <span className="max-w-full truncate font-display text-3xl leading-tight font-black">{name}</span>{' '}
         <span className="font-display text-2xl font-bold">
           doğru bildi! <span className="text-mustard">+{shown.points}</span>
         </span>
