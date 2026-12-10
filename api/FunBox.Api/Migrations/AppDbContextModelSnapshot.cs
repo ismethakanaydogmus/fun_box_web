@@ -68,6 +68,27 @@ namespace FunBox.Api.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FunBox.Api.Data.KarisikWord", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Text")
+                        .IsRequired()
+                        .HasMaxLength(9)
+                        .HasColumnType("character varying(9)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Text")
+                        .IsUnique();
+
+                    b.ToTable("KarisikWords");
+                });
+
             modelBuilder.Entity("FunBox.Api.Data.MuhtemelQuestion", b =>
                 {
                     b.Property<int>("Id")
@@ -128,6 +149,24 @@ namespace FunBox.Api.Migrations
                     b.HasIndex("QuestionId");
 
                     b.ToTable("SeenQuestions");
+                });
+
+            modelBuilder.Entity("FunBox.Api.Data.SeenWord", b =>
+                {
+                    b.Property<Guid>("UserId")
+                        .HasColumnType("uuid");
+
+                    b.Property<int>("WordId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("SeenAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.HasKey("UserId", "WordId");
+
+                    b.HasIndex("WordId");
+
+                    b.ToTable("SeenWords");
                 });
 
             modelBuilder.Entity("FunBox.Api.Data.TabuCard", b =>
@@ -266,6 +305,21 @@ namespace FunBox.Api.Migrations
                     b.HasOne("FunBox.Api.Data.User", null)
                         .WithMany()
                         .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("FunBox.Api.Data.SeenWord", b =>
+                {
+                    b.HasOne("FunBox.Api.Data.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("FunBox.Api.Data.KarisikWord", null)
+                        .WithMany()
+                        .HasForeignKey("WordId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
                 });

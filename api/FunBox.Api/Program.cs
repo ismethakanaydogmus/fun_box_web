@@ -5,6 +5,7 @@ using FunBox.Api.Friends;
 using FunBox.Api.Games;
 using FunBox.Api.Games.IsimSehir;
 using FunBox.Api.Games.Tabu;
+using FunBox.Api.Games.KarisikKelimeler;
 using FunBox.Api.Games.KimDahaMuhtemel;
 using FunBox.Api.Games.Tombala;
 using FunBox.Api.Profile;
@@ -41,6 +42,7 @@ builder.Services.AddSingleton<IGameModule, TabuModule>();
 builder.Services.AddSingleton<IGameModule, IsimSehirModule>();
 builder.Services.AddSingleton<IMuhtemelQuestionSource, EfMuhtemelQuestionSource>();
 builder.Services.AddSingleton<IGameModule, MuhtemelModule>();
+builder.Services.AddSingleton<IKarisikWordSource, EfKarisikWordSource>();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<JoinAttempts>();
 builder.Services.AddSingleton<PresenceTracker>();
@@ -122,6 +124,7 @@ using (var scope = app.Services.CreateScope())
     if (db.Database.GetMigrations().Any()) await db.Database.MigrateAsync();
     await TabuCardSeeder.SeedAsync(db, Path.Combine(AppContext.BaseDirectory, "Data", "taboo-cards.tr.json"));
     await MuhtemelQuestionSeeder.SeedAsync(db, Path.Combine(AppContext.BaseDirectory, "Data", "kim-daha-muhtemel.tr.json"));
+    await KarisikWordSeeder.SeedAsync(db, Path.Combine(AppContext.BaseDirectory, "Data", "karisik-kelimeler.tr.json"));
 }
 
 app.UseForwardedHeaders();

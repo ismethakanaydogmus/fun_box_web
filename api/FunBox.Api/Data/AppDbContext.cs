@@ -11,6 +11,8 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
     public DbSet<SeenCard> SeenCards => Set<SeenCard>();
     public DbSet<MuhtemelQuestion> MuhtemelQuestions => Set<MuhtemelQuestion>();
     public DbSet<SeenQuestion> SeenQuestions => Set<SeenQuestion>();
+    public DbSet<KarisikWord> KarisikWords => Set<KarisikWord>();
+    public DbSet<SeenWord> SeenWords => Set<SeenWord>();
 
     protected override void OnModelCreating(ModelBuilder b)
     {
@@ -54,6 +56,18 @@ public class AppDbContext(DbContextOptions<AppDbContext> options) : DbContext(op
             s.HasIndex(x => x.QuestionId);
             s.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
             s.HasOne<MuhtemelQuestion>().WithMany().HasForeignKey(x => x.QuestionId).OnDelete(DeleteBehavior.Cascade);
+        });
+        b.Entity<KarisikWord>(w =>
+        {
+            w.Property(x => x.Text).HasMaxLength(9);
+            w.HasIndex(x => x.Text).IsUnique();
+        });
+        b.Entity<SeenWord>(s =>
+        {
+            s.HasKey(x => new { x.UserId, x.WordId });
+            s.HasIndex(x => x.WordId);
+            s.HasOne<User>().WithMany().HasForeignKey(x => x.UserId).OnDelete(DeleteBehavior.Cascade);
+            s.HasOne<KarisikWord>().WithMany().HasForeignKey(x => x.WordId).OnDelete(DeleteBehavior.Cascade);
         });
         b.Entity<User>(u =>
         {
