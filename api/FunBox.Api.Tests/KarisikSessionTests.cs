@@ -169,9 +169,20 @@ public class KarisikSessionTests
         var t = new KarisikTable();
         await t.Begin();
         t.Time.Advance(TimeSpan.FromSeconds(25));
+        Assert.True(t.Session.Tick());
         Assert.Null(await t.Guess(t[1], "kalem", wait: false));
         Assert.Equal(new Solved(t[1].Id, 4), t.V.Solved);
         Assert.Equal(4, Total(t, 1));
+    }
+
+    [Fact]
+    public async Task CorrectAtHintTime_BeforeTheHintWasShown_GivesFullPoints()
+    {
+        var t = new KarisikTable();
+        await t.Begin();
+        t.Time.Advance(TimeSpan.FromMilliseconds(25_300));
+        Assert.Null(await t.Guess(t[1], "kalem", wait: false));
+        Assert.Equal(new Solved(t[1].Id, 5), t.V.Solved);
     }
 
     [Fact]

@@ -44,6 +44,8 @@ public sealed class KarisikSession(
     private string? _scrambled;
     private DateTimeOffset _endsAt, _hintAt;
     private bool _hintSent;
+    // Whether players could see the hint before this action: a guess that beats the hint's broadcast scores in full.
+    private bool _hintShown;
     private readonly List<FeedRow> _feed = [];
     private int _feedIds;
     private Solved? _solved;
@@ -62,6 +64,7 @@ public sealed class KarisikSession(
         if (IsFinished) return "Oyun bitti.";
         if (Player(userId) is not { } me) return "Odada değilsin.";
         _profiles[userId] = me.User;
+        _hintShown = _hintSent;
         if (Advance()) _unbroadcast = true;
         return action switch
         {
@@ -138,7 +141,7 @@ public sealed class KarisikSession(
         _lastGuess[userId] = Now;
 
         var correct = KarisikRules.Normalize(text) == _word;
-        var points = correct ? KarisikRules.Points(_word!.Length, Hinted) : 0;
+        var points = correct ? KarisikRules.Points(_word!.Length, _hintShown) : 0;
         _feed.Add(new FeedRow(++_feedIds, userId, text, correct, points));
         if (_feed.Count > KarisikRules.MaxFeed) _feed.RemoveAt(0);
         if (correct)

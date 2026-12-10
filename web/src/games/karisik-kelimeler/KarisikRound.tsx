@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useAuth } from '../../lib/auth'
 import { useCountdown } from '../useCountdown'
 import { useGameAction } from '../useGameAction'
@@ -22,7 +22,10 @@ export function KarisikRound({ view }: { view: KarisikView }) {
   const act = useGameAction()
   const left = useCountdown(view.remainingMs, view)
   const cool = useCountdown(view.cooldownMs, view)
-  const [text, setText] = useState('')
+  // What I typed belongs to one word: a new word starts with an empty box.
+  const [typed, setTyped] = useState({ round: view.round, text: '' })
+  const text = typed.round === view.round ? typed.text : ''
+  const setText = (t: string) => setTyped({ round: view.round, text: t })
   const [busy, setBusy] = useState(false)
   const box = useRef<HTMLInputElement>(null)
   const root = useRef<HTMLDivElement>(null)
@@ -45,6 +48,10 @@ export function KarisikRound({ view }: { view: KarisikView }) {
 
   const playing = view.stage === 'playing'
   const canType = playing && view.isPlayer
+  // A new word: the cursor is ready in the box (desktop and Android also open the keyboard).
+  useEffect(() => {
+    if (canType) box.current?.focus()
+  }, [canType, view.round])
   const hurry = playing && left <= HURRY_MS
   const dimIndex = view.hint && view.scrambled ? [...view.scrambled].indexOf(view.hint) : -1
   const points = view.hint ? view.length - 1 : view.length
@@ -67,8 +74,12 @@ export function KarisikRound({ view }: { view: KarisikView }) {
     box.current?.focus()
     if (!ready) return
     const guess = text.trim()
+    const round = view.round
     setText('')
-    void act('guess', { round: view.round, text: guess })
+    // A refused guess ("Biraz bekle.") comes back so it can be sent again; nothing new was typed meanwhile.
+    void act('guess', { round, text: guess }).then((ok) => {
+      if (!ok) setTyped((t) => (t.round === round && t.text === '' ? { round, text: guess } : t))
+    })
   }
 
   return (

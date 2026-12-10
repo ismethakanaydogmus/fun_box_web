@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeRealtime, renderWith } from '../../test/fakes'
@@ -108,6 +108,28 @@ it('a spectator sees the feed but no guess box', async () => {
   expect(screen.queryByRole('textbox', { name: 'Tahmin' })).not.toBeInTheDocument()
   expect(screen.getByText('İzliyorsun')).toBeInTheDocument()
   expect(within(screen.getByRole('log', { name: 'Tahminler' })).getAllByRole('listitem')).toHaveLength(2)
+})
+
+it('a half-typed guess does not carry over to the next word', async () => {
+  const { rerender } = await show()
+  await userEvent.type(screen.getByRole('textbox', { name: 'Tahmin' }), 'kal')
+  rerender(renderWith(<KarisikRound view={roundOverView()} />, { rt: fakeRealtime() }))
+  rerender(renderWith(<KarisikRound view={playingView({ round: 4, feed: [] })} />, { rt: fakeRealtime() }))
+  expect(await screen.findByRole('textbox', { name: 'Tahmin' })).toHaveValue('')
+})
+
+it('a new word puts the cursor in the guess box', async () => {
+  const { rerender } = await show(roundOverView())
+  rerender(renderWith(<KarisikRound view={playingView({ round: 4, feed: [] })} />, { rt: fakeRealtime() }))
+  expect(await screen.findByRole('textbox', { name: 'Tahmin' })).toHaveFocus()
+})
+
+it('a refused guess comes back into the box', async () => {
+  const rt = fakeRealtime({ invoke: vi.fn(async () => 'Biraz bekle.') as unknown as ReturnType<typeof fakeRealtime>['invoke'] })
+  await show(playingView(), rt)
+  const box = screen.getByRole('textbox', { name: 'Tahmin' })
+  await userEvent.type(box, 'kalem{Enter}')
+  await waitFor(() => expect(box).toHaveValue('kalem'))
 })
 
 describe('round over', () => {

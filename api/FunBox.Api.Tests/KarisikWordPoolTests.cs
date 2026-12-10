@@ -49,4 +49,25 @@ public class KarisikWordPoolTests
     [Fact]
     public void NoBannedWords() =>
         Assert.Empty(Words.Where(w => !Allowed.Contains(w) && Banned.Any(w.StartsWith)).ToList());
+
+    // "-ca/-ce" mostly makes adverbs ("güzelce", "dostça"); only these are nouns or adjectives in their own right.
+    static readonly HashSet<string> CeNouns =
+    [
+        "aldatmaca", "bahçe", "başlıca", "bilmece", "bulmaca", "bütçe", "cüce", "derece", "dilekçe", "düşünce",
+        "eğlence", "fırça", "gece", "güvence", "karınca", "kelepçe", "koskoca", "kraliçe", "pençe", "sakınca",
+    ];
+
+    // Inflected forms, adverbs and other non-nouns found in review.
+    static readonly string[] NotBaseForms =
+    [
+        "dünden", "yürekten", "yalandan", "bilinen", "beslenen", "resmen", "kısmen", "günaydın", "birbiri",
+        "ayakta", "ileride", "görünürde", "görünüşte", "meydanda", "gitgide", "önceleri", "kuşlar", "doğacak",
+    ];
+
+    [Fact]
+    public void NoCeAdverbs() =>
+        Assert.Empty(Words.Where(w => Regex.IsMatch(w, "(ca|ce|ça|çe)$") && !CeNouns.Contains(w)).ToList());
+
+    [Fact]
+    public void NoInflectedForms() => Assert.Empty(Words.Intersect(NotBaseForms).ToList());
 }
