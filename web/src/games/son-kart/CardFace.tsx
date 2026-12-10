@@ -113,14 +113,17 @@ function Mark({ card }: { card: Card }): ReactNode {
       return (
         <>
           {card.kind === 'arti4' ? (
-            <g transform="translate(0 -8) scale(.62)">
+            <g transform="translate(0 -12) scale(.6)">
               <Pinwheel />
             </g>
           ) : (
-            <Stack />
+            <g transform="translate(0 -4)">
+              <Stack />
+            </g>
           )}
-          <g transform="translate(0 22)">
-            <Num n={card.kind === 'arti2' ? '+2' : '+4'} size={18} />
+          {/* Clear of the lower corner's copy. */}
+          <g transform="translate(0 14)">
+            <Num n={card.kind === 'arti2' ? '+2' : '+4'} size={17} />
           </g>
         </>
       )

@@ -172,7 +172,7 @@ export function SonKartTable({ view }: { view: SonKartView }) {
           <>
             {canCatch && (
               <Button
-                className="flex-1 animate-pulse bg-brick! text-lg font-black text-card! motion-reduce:animate-none"
+                className="flex-1 bg-brick! text-lg font-black text-card!"
                 onClick={() => void act('catch', { hand: view.handNo, target: view.catchable })}
               >
                 Yakala!
