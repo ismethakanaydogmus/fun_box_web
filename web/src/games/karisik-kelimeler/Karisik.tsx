@@ -1,4 +1,5 @@
 import type { RoomView } from '../../lib/types'
+import { KarisikFinished } from './KarisikFinished'
 import { KarisikRound } from './KarisikRound'
 import { KarisikSetup } from './KarisikSetup'
 import type { KarisikView } from './types'
@@ -14,6 +15,6 @@ export function Karisik({ room }: { room: RoomView }) {
     case 'roundOver':
       return <KarisikRound view={view} />
     default:
-      return null
+      return <KarisikFinished view={view} />
   }
 }

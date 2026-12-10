@@ -131,3 +131,30 @@ export function Feed({
     </div>
   )
 }
+
+/** Highest first; equal totals share a place. */
+export function Standings({ players, winners = [], compact = false }: { players: KarisikPlayerView[]; winners?: string[]; compact?: boolean }) {
+  const ranked = [...players].sort((a, b) => b.total - a.total)
+  return (
+    <ol aria-label="Sıralama" className={compact ? 'flex gap-2 overflow-x-auto pb-1' : 'flex flex-col gap-2'}>
+      {ranked.map((p) => {
+        const place = 1 + ranked.filter((o) => o.total > p.total).length
+        const label = `${place}. ${p.user.username}, ${p.total} puan`
+        return compact ? (
+          <li key={p.user.id} aria-label={label} className="flex shrink-0 items-center gap-1.5 rounded-full border-2 border-ink bg-card py-0.5 pr-3 pl-0.5 text-sm">
+            <Avatar user={p.user} size={24} dim={!p.connected} />
+            <span className="font-semibold">{p.user.username}</span>
+            <span className="font-bold tabular-nums">{p.total}</span>
+          </li>
+        ) : (
+          <li key={p.user.id} aria-label={label} className={`piece flex items-center gap-3 p-3 ${winners.includes(p.user.id) ? 'bg-mustard' : ''}`}>
+            <span className="w-6 text-center font-display text-xl font-black">{place}</span>
+            <Avatar user={p.user} size={32} dim={!p.connected} />
+            <span className="min-w-0 flex-1 truncate font-semibold">{p.user.username}</span>
+            <span className="w-12 text-right font-display text-2xl font-black tabular-nums">{p.total}</span>
+          </li>
+        )
+      })}
+    </ol>
+  )
+}

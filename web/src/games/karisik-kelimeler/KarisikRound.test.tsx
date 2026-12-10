@@ -1,6 +1,6 @@
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fakeRealtime, renderWith } from '../../test/fakes'
 import { ayse, me, playingView, roundOverView } from './fixtures'
 import { KarisikRound } from './KarisikRound'
@@ -108,4 +108,59 @@ it('a spectator sees the feed but no guess box', async () => {
   expect(screen.queryByRole('textbox', { name: 'Tahmin' })).not.toBeInTheDocument()
   expect(screen.getByText('İzliyorsun')).toBeInTheDocument()
   expect(within(screen.getByRole('log', { name: 'Tahminler' })).getAllByRole('listitem')).toHaveLength(2)
+})
+
+describe('round over', () => {
+  it('closes the guess box, fills the answer and keeps the feed', async () => {
+    await show(roundOverView())
+    expect(screen.queryByRole('textbox', { name: 'Tahmin' })).not.toBeInTheDocument()
+    expect(slots().map((s) => s.textContent).join('')).toBe('KALEM')
+    expect(within(screen.getByRole('log', { name: 'Tahminler' })).getAllByRole('listitem')).toHaveLength(3)
+    expect(screen.queryByText('Süre doldu')).not.toBeInTheDocument()
+  })
+
+  it('shows short standings, ties sharing a place', async () => {
+    await show(roundOverView())
+    const list = screen.getByRole('list', { name: 'Sıralama' })
+    const rows = within(list).getAllByRole('listitem')
+    expect(rows[0]).toHaveAccessibleName('1. ayse, 17 puan')
+    expect(rows.slice(1, 3).map((r) => r.getAttribute('aria-label')).sort()).toEqual(['2. ali, 7 puan', '2. veli, 7 puan'])
+    expect(rows[3]).toHaveAccessibleName('4. can, 0 puan')
+  })
+
+  it('the host moves to the next word', async () => {
+    const { rt } = await show(roundOverView({ isHost: true }))
+    await userEvent.click(screen.getByRole('button', { name: 'Sonraki kelime' }))
+    expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'next', { round: 3 })
+  })
+
+  it('a double tap on next sends it once', async () => {
+    let release: (v: string) => void = () => {}
+    const invoke = vi.fn(() => new Promise<string>((r) => (release = r)))
+    const rt = fakeRealtime({ invoke: invoke as unknown as ReturnType<typeof fakeRealtime>['invoke'] })
+    await show(roundOverView({ isHost: true }), rt)
+    const next = screen.getByRole('button', { name: 'Sonraki kelime' })
+    await userEvent.click(next)
+    await userEvent.click(next)
+    expect(invoke.mock.calls.filter((c) => (c as unknown[])[1] === 'next')).toHaveLength(1)
+    release('ok')
+  })
+
+  it('after the last word the button shows the results', async () => {
+    render(renderWith(<KarisikRound view={roundOverView({ isHost: true, round: 10 })} />, { rt: fakeRealtime() }))
+    expect(await screen.findByRole('button', { name: 'Sonuçları gör' })).toBeInTheDocument()
+  })
+
+  it('others wait for the host', async () => {
+    await show(roundOverView())
+    expect(screen.queryByRole('button', { name: 'Sonraki kelime' })).not.toBeInTheDocument()
+    expect(screen.getByText('Oda sahibi sonraki kelimeye geçecek.')).toBeInTheDocument()
+  })
+
+  it('when nobody got it: time is up and the word is shown', async () => {
+    await show(roundOverView({ solved: null, feed: playingView().feed }))
+    const rows = within(screen.getByRole('log', { name: 'Tahminler' })).getAllByRole('listitem')
+    expect(rows.at(-1)).toHaveTextContent('Süre doldu')
+    expect(screen.getByText('Kelime: kalem')).toBeInTheDocument()
+  })
 })

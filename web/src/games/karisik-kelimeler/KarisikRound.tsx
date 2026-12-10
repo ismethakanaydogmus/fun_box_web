@@ -3,7 +3,9 @@ import { useAuth } from '../../lib/auth'
 import { useCountdown } from '../useCountdown'
 import { useGameAction } from '../useGameAction'
 import { useWakeLock } from '../useWakeLock'
-import { AnswerSlots, Feed, LetterTiles } from './parts'
+import { Button } from '../../ui/Button'
+import { AnswerSlots, Feed, LetterTiles, Standings } from './parts'
+import { SolvedBanner } from './SolvedBanner'
 import { HURRY_MS, MAX_GUESS, ROUND_MS, type KarisikView } from './types'
 import { useViewportHeight } from './useViewportHeight'
 
@@ -21,6 +23,7 @@ export function KarisikRound({ view }: { view: KarisikView }) {
   const left = useCountdown(view.remainingMs, view)
   const cool = useCountdown(view.cooldownMs, view)
   const [text, setText] = useState('')
+  const [busy, setBusy] = useState(false)
   const box = useRef<HTMLInputElement>(null)
   const root = useRef<HTMLDivElement>(null)
   const vh = useViewportHeight()
@@ -43,6 +46,18 @@ export function KarisikRound({ view }: { view: KarisikView }) {
   const dimIndex = view.hint && view.scrambled ? [...view.scrambled].indexOf(view.hint) : -1
   const points = view.hint ? view.length - 1 : view.length
   const ready = text.trim() !== '' && cool === 0
+  const last = view.round >= view.settings.words
+  const solver = view.solved && view.players.find((p) => p.user.id === view.solved?.user)?.user.username
+
+  async function next() {
+    if (busy) return
+    setBusy(true)
+    try {
+      await act('next', { round: view.round })
+    } finally {
+      setBusy(false)
+    }
+  }
 
   function send(e: FormEvent) {
     e.preventDefault()
@@ -72,7 +87,15 @@ export function KarisikRound({ view }: { view: KarisikView }) {
         </div>
         {view.scrambled && <LetterTiles letters={view.scrambled} dimIndex={dimIndex >= 0 ? dimIndex : undefined} />}
         <AnswerSlots length={view.length} word={view.word} hint={view.hint} />
-        {playing && <p className="text-center text-sm text-ink-soft">Şimdi bilen {points} puan alır</p>}
+        {playing ? (
+          <p className="text-center text-sm text-ink-soft">Şimdi bilen {points} puan alır</p>
+        ) : view.solved ? (
+          <p className="text-center text-sm font-semibold text-felt">
+            {solver} bildi, +{view.solved.points}
+          </p>
+        ) : (
+          <p className="text-center font-semibold">Kelime: {view.word}</p>
+        )}
       </section>
 
       <Feed rows={view.feed} players={view.players} meId={user?.id} timedOut={view.stage !== 'playing' && !view.solved} />
@@ -109,9 +132,21 @@ export function KarisikRound({ view }: { view: KarisikView }) {
             <span className="relative">Gönder</span>
           </button>
         </form>
+      ) : playing ? (
+        <p className="shrink-0 text-center text-sm text-ink-soft">İzliyorsun</p>
       ) : (
-        playing && <p className="shrink-0 text-center text-sm text-ink-soft">İzliyorsun</p>
+        <div className="flex shrink-0 flex-col gap-2 pb-[max(0.25rem,env(safe-area-inset-bottom))]">
+          <Standings players={view.players} compact />
+          {view.isHost ? (
+            <Button variant="primary" disabled={busy} onClick={next}>
+              {last ? 'Sonuçları gör' : 'Sonraki kelime'}
+            </Button>
+          ) : (
+            <p className="text-center text-sm text-ink-soft">Oda sahibi sonraki kelimeye geçecek.</p>
+          )}
+        </div>
       )}
+      <SolvedBanner stage={view.stage} solved={view.solved} players={view.players} />
     </div>
   )
 }
