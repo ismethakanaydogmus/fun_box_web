@@ -70,3 +70,10 @@ it('explains the game in one line', () => {
     screen.getByText('Ortadaki kartla rengi ya da sayıyı eşle, elini ilk sen bitir. Tek kartın kalınca Son kart! demeyi unutma.'),
   ).toBeInTheDocument()
 })
+
+it('shows the list while someone is left standing, so the host can seat them again', () => {
+  const seated = seats().slice(0, 3)
+  render(renderWith(<SonKartSetup view={setupView({ isHost: true, seats: seated })} />, { rt: fakeRealtime() }))
+  const list = screen.getByRole('list', { name: 'Oyuncular' })
+  expect(within(list).getByRole('button', { name: 'can' })).toHaveAttribute('aria-pressed', 'false')
+})

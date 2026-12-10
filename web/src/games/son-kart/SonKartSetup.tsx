@@ -41,7 +41,7 @@ export function SonKartSetup({ view }: { view: SonKartView }) {
         <p className="text-sm text-ink-soft">Açıkken +2 ya da +4 gelen, kendi cezasını üstüne koyup sonrakine aktarabilir.</p>
       </fieldset>
 
-      {host && view.candidates.length > MAX_SEATS && (
+      {host && view.candidates.length > view.seats.length && (
         <section className="flex flex-col gap-2">
           <h3 className="font-semibold">Kimler oynasın?</h3>
           <p className="text-sm text-ink-soft">{`${view.seats.length}/${MAX_SEATS} oturuyor`}</p>

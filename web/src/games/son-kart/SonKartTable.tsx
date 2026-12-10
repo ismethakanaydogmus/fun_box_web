@@ -162,7 +162,7 @@ export function SonKartTable({ view }: { view: SonKartView }) {
       </div>
 
       {view.isPlayer && (
-        <HandFan data-fly="hand" key={`${view.handNo}-${view.turn}`} cards={view.hand} playable={view.playable} myTurn={myTurn} onPlay={play} />
+        <HandFan data-fly="hand" turn={`${view.handNo}-${view.turn}`} cards={view.hand} playable={view.playable} myTurn={myTurn} onPlay={play} />
       )}
 
       <div className="flex min-h-12 shrink-0 gap-2 pb-[max(0.25rem,env(safe-area-inset-bottom))]">

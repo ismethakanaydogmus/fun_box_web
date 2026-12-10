@@ -59,7 +59,6 @@ public class SonKartSessionTests
         var t = new SonKartTable(others: 11);
         Assert.Equal(12, t.V.Candidates.Count);
         Assert.Equal(t.Players.Take(10).Select(p => p.User.Id), t.V.Seats.Select(s => s.User.Id));
-        Assert.Equal("En fazla 10 oyuncu oturabilir.", await t.Act(t.Host, "seat", new { user = t[11].Id, seated = true }));
         Assert.Equal("Bunu yalnızca oda sahibi yapabilir.", await t.Act(t[1], "seat", new { user = t[1].Id, seated = false }));
         Assert.Null(await t.Act(t.Host, "seat", new { user = t[1].Id, seated = false }));
         Assert.Null(await t.Act(t.Host, "seat", new { user = t[11].Id, seated = true }));
@@ -68,6 +67,40 @@ public class SonKartSessionTests
         Assert.Null(await t.Begin());
         Assert.False(t.View(t[1]).IsPlayer);
         Assert.True(t.View(t[11]).IsPlayer);
+    }
+
+    [Fact]
+    public async Task Seat_FreedSeatFillsFromTheRoom()
+    {
+        var t = new SonKartTable(others: 10);
+        Assert.DoesNotContain(t.V.Seats, s => s.User.Id == t[10].Id);
+        t.SetConnected(t[3], false);
+        Assert.Equal(10, t.V.Seats.Count);
+        Assert.Contains(t.V.Seats, s => s.User.Id == t[10].Id);
+    }
+
+    [Fact]
+    public async Task Seat_NeverMoreThanTen_AfterReconnects()
+    {
+        var t = new SonKartTable(others: 10);
+        Assert.Equal(10, t.V.Seats.Count);
+        t.SetConnected(t[1], false);
+        t.Add("yeni");
+        Assert.Equal(10, t.V.Seats.Count);
+        t.SetConnected(t[1], true);
+        Assert.Equal(10, t.V.Seats.Count);
+        Assert.Null(await t.Begin());
+        Assert.Equal(10, t.V.Seats.Count);
+    }
+
+    [Fact]
+    public async Task Seat_OnlyTenChosenByTheHost()
+    {
+        var t = new SonKartTable(others: 11);
+        for (var i = 1; i <= 9; i++) Assert.Null(await t.Act(t.Host, "seat", new { user = t[i + 2].Id, seated = true }));
+        Assert.Null(await t.Act(t.Host, "seat", new { user = t.Host.Id, seated = true }));
+        Assert.Equal("En fazla 10 oyuncu oturabilir.", await t.Act(t.Host, "seat", new { user = t[1].Id, seated = true }));
+        Assert.DoesNotContain(t.V.Seats, s => s.User.Id == t[1].Id || s.User.Id == t[2].Id);
     }
 
     [Fact]
@@ -268,16 +301,25 @@ public class SonKartSessionTests
     }
 
     [Fact]
-    public async Task StackingOff_MustDraw()
+    public async Task StackingOff_PenaltyIsDrawnAtOnce()
     {
         var t = new SonKartTable();
         t.Deal("c5", H(["c+2"], ["h+2"]));
         Assert.Null(await t.Begin(new SonKartSettings(300, false)));
         Assert.Null(await t.Play(t.Host, "c+2"));
-        Assert.Equal("Önce cezayı çek ya da aktar.", await t.Play(t[1], "h+2"));
-        Assert.Empty(t.View(t[1]).Playable);
-        Assert.Null(await t.Draw(t[1]));
         Assert.Equal(9, t.Count(t[1]));
+        Assert.Equal(0, t.V.Penalty);
+        Assert.Equal(t.Host.Id, t.V.TurnUser);
+    }
+
+    [Fact]
+    public async Task StackingOff_OpeningPlusTwo_IsDrawnAtOnce()
+    {
+        var t = new SonKartTable();
+        t.Deal("k+2", H([], []));
+        Assert.Null(await t.Begin(new SonKartSettings(300, false)));
+        Assert.Equal(9, t.Count(t.Host));
+        Assert.Equal(t[1].Id, t.V.TurnUser);
     }
 
     // ---------- drawing ----------
@@ -674,6 +716,18 @@ public class SonKartSessionTests
         Assert.True(t.Session.Tick());
         Assert.Equal("finished", t.V.Stage);
         Assert.Equal([host.Id], t.V.Winners);
+    }
+
+    [Fact]
+    public async Task LeaverEndsGame_ActionBroadcastsTheEnd()
+    {
+        var t = new SonKartTable();
+        t.Deal("c5", H([], []));
+        Assert.Null(await t.Begin());
+        t.Remove(t[1]);
+        Assert.Null(await t.Draw(t.Host));
+        Assert.Equal("finished", t.V.Stage);
+        Assert.Equal("Oyun bitti.", await t.Draw(t.Host));
     }
 
     [Fact]

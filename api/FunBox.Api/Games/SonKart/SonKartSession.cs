@@ -34,9 +34,9 @@ public sealed class SonKartSession(
     private readonly Func<List<Card>, List<Card>> _shuffle = shuffle ?? Shuffle;
     private SonKartSettings _settings = remembered ?? SonKartSettings.Default;
 
-    /// <summary>In setup: who sits at the table, and everyone who has been seen in the room so far.</summary>
-    private readonly List<Guid> _picked = [];
-    private readonly HashSet<Guid> _seen = [];
+    /// <summary>In setup: who the host stood up, and who the host sat down (they keep their seat ahead of the rest).</summary>
+    private readonly HashSet<Guid> _benched = [];
+    private readonly List<Guid> _chosen = [];
     private readonly List<Guid> _seats = [];
     private readonly Dictionary<Guid, UserDto> _profiles = [];
     private readonly Dictionary<Guid, List<Card>> _hands = [];
@@ -75,8 +75,10 @@ public sealed class SonKartSession(
         await Task.CompletedTask;
         if (IsFinished) return "Oyun bitti.";
         if (!players().Any(p => p.User.Id == userId)) return "Odada değilsin.";
-        if (SyncSeats() | Expire()) _unbroadcast = true;
-        if (IsFinished) return "Oyun bitti.";
+        var changed = SyncSeats() | Expire();
+        // The table ended on its own (the last rival left): answer with a broadcast, since a finished game is never ticked.
+        if (IsFinished) return changed ? null : "Oyun bitti.";
+        if (changed) _unbroadcast = true;
         return action switch
         {
             "settings" or "seat" or "begin" when Stage != "setup" => "Oyun başladı.",
@@ -102,17 +104,17 @@ public sealed class SonKartSession(
     private List<SonKartPlayer> Connected => players().Where(p => p.Connected).ToList();
 
     /// <summary>
-    /// Who sits, in join order: someone arriving takes a free seat (so the first ten do); after that only the host moves
-    /// people, and a seat the host frees stays free until the host fills it.
+    /// Who sits, in room order: everyone connected whom the host has not stood up, at most ten; those the host sat down
+    /// come first, then the rest in room order. So with ten or fewer everyone plays, a freed seat fills by itself, and
+    /// the table never grows past ten.
     /// </summary>
     private List<SonKartPlayer> Seated
     {
         get
         {
-            var connected = Connected;
-            foreach (var p in connected)
-                if (_seen.Add(p.User.Id) && connected.Count(c => _picked.Contains(c.User.Id)) < MaxSeats) _picked.Add(p.User.Id);
-            return connected.Where(p => _picked.Contains(p.User.Id)).ToList();
+            var free = Connected.Where(p => !_benched.Contains(p.User.Id)).ToList();
+            var keep = free.OrderBy(p => _chosen.Contains(p.User.Id) ? 0 : 1).Take(MaxSeats).Select(p => p.User.Id).ToHashSet();
+            return free.Where(p => keep.Contains(p.User.Id)).ToList();
         }
     }
 
@@ -127,16 +129,18 @@ public sealed class SonKartSession(
     private string? Seat(JsonElement p)
     {
         if (GuidProp(p, "user") is not { } user || BoolProp(p, "seated") is not { } seated) return "Bilinmeyen işlem.";
-        var now = Seated;
         if (!seated)
         {
-            _picked.Remove(user);
+            _benched.Add(user);
+            _chosen.Remove(user);
             return null;
         }
-        if (now.Any(x => x.User.Id == user)) return null;
-        if (now.Count >= MaxSeats) return "En fazla 10 oyuncu oturabilir.";
-        if (Connected.All(c => c.User.Id != user)) return "Odada değilsin.";
-        _picked.Add(user);
+        var connected = Connected;
+        if (connected.All(c => c.User.Id != user)) return "Odada değilsin.";
+        if (_chosen.Contains(user)) return null;
+        if (connected.Count(c => _chosen.Contains(c.User.Id)) >= MaxSeats) return "En fazla 10 oyuncu oturabilir.";
+        _benched.Remove(user);
+        _chosen.Add(user);
         return null;
     }
 
@@ -169,12 +173,9 @@ public sealed class SonKartSession(
         }
         _draw = deck.Skip(at).ToList();
         _discard.Clear();
-        // A wild may not open: it goes under the pile and the next card opens.
-        while (SonKartCards.IsWild(_draw[0]))
-        {
-            _draw.Add(_draw[0]);
-            _draw.RemoveAt(0);
-        }
+        // A wild may not open: wilds on top go under the pile and the first other card opens.
+        var firstPlain = _draw.FindIndex(c => !SonKartCards.IsWild(c));
+        _draw = [.. _draw.Skip(firstPlain), .. _draw.Take(firstPlain)];
         var open = _draw[0];
         _draw.RemoveAt(0);
         _discard.Add(open);
@@ -193,6 +194,13 @@ public sealed class SonKartSession(
             case "arti2": _penalty = 2; break;
         }
         NewTurn(first);
+        PenaltyAtOnce();
+    }
+
+    /// <summary>Without stacking there is nothing to answer a +2/+4 with: the player on turn draws it straight away.</summary>
+    private void PenaltyAtOnce()
+    {
+        if (!_settings.Stacking && _penalty > 0) TakePenalty();
     }
 
     private int Step(int from, int steps) => ((from + _direction * steps) % _seats.Count + _seats.Count) % _seats.Count;
@@ -232,7 +240,7 @@ public sealed class SonKartSession(
         var card = hand.FirstOrDefault(c => c.Id == IntProp(p, "card"));
         if (card is null) return "Bu kart elinde yok.";
         if (_drawn is not null && card.Id != _drawn.Id) return "Çektiğin kartı oynayabilirsin ya da pas geçebilirsin.";
-        if (_penalty > 0 && !CanStack(card)) return "Önce cezayı çek ya da aktar.";
+        if (_penalty > 0 && !CanStack(card)) return _settings.Stacking ? "Önce cezayı çek ya da aktar." : "Önce cezayı çek.";
         if (!Allowed(card)) return "Bu kart oynanamaz.";
         var color = StrProp(p, "color");
         if (SonKartCards.IsWild(card) && !SonKartCards.Colors.Contains(color)) return "Renk seç.";
@@ -260,6 +268,7 @@ public sealed class SonKartSession(
                 break;
             default: NewTurn(Step(_turnIdx, 1)); break;
         }
+        PenaltyAtOnce();
         return null;
     }
 

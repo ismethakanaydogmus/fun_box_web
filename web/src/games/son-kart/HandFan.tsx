@@ -12,15 +12,19 @@ export function HandFan({
   playable,
   myTurn,
   onPlay,
+  turn,
   'data-fly': fly,
 }: {
   cards: Card[]
   playable: number[]
   myTurn: boolean
   onPlay: (card: Card) => void
+  /** A pick belongs to one turn; the row itself stays put (and keeps its scroll) between turns. */
+  turn: string
   'data-fly'?: string
 }) {
-  const [picked, setPicked] = useState<number | null>(null)
+  const [pick, setPick] = useState<{ turn: string; id: number } | null>(null)
+  const picked = pick?.turn === turn ? pick.id : null
   const can = new Set(playable)
 
   return (
@@ -36,7 +40,7 @@ export function HandFan({
                 aria-label={cardLabel(c)}
                 aria-pressed={up}
                 disabled={!ok}
-                onClick={() => (up ? onPlay(c) : setPicked(c.id))}
+                onClick={() => (up ? onPlay(c) : setPick({ turn, id: c.id }))}
                 className={`block rounded-lg transition-transform duration-150 ease-out motion-reduce:transition-none ${
                   up ? '-translate-y-5' : ok ? '-translate-y-2' : ''
                 }`}

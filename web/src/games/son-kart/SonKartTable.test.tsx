@@ -161,3 +161,13 @@ it('a spectator cannot catch', async () => {
   await show(tableView({ isPlayer: false, hand: [], playable: [], turnUser: can.id, catchable: ayse.id }))
   expect(screen.queryByRole('button', { name: 'Yakala!' })).not.toBeInTheDocument()
 })
+
+it('keeps my hand in place between turns, only the pick is dropped', async () => {
+  const rt = fakeRealtime()
+  const { rerender } = await show(tableView(), rt)
+  const strip = screen.getByRole('list', { name: 'Elim' }).parentElement
+  await userEvent.click(hand().getByRole('button', { name: 'Çuha 3' }))
+  rerender(renderWith(<SonKartTable view={tableView({ turn: 7 })} />, { rt }))
+  expect(screen.getByRole('list', { name: 'Elim' }).parentElement).toBe(strip)
+  expect(hand().getByRole('button', { name: 'Çuha 3' })).toHaveAttribute('aria-pressed', 'false')
+})
