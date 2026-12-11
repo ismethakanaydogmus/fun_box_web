@@ -12,7 +12,9 @@ function Harness({ start = { ops: [], undone: [] } }: { start?: Pad }) {
   const [width, setWidth] = useState(1)
   return (
     <>
-      <Toolbar pad={pad} dispatch={dispatch} tool={tool} setTool={setTool} color={color} setColor={setColor} width={width} setWidth={setWidth} />
+      <Toolbar pad={pad} dispatch={dispatch} tool={tool} setTool={setTool} color={color} setColor={setColor} width={width} setWidth={setWidth}>
+        <button type="button">Bitti</button>
+      </Toolbar>
       <output>{`${pad.ops.length} ${isBlank(pad.ops) ? 'boş' : 'dolu'} ${color}`}</output>
     </>
   )
@@ -62,4 +64,10 @@ it('clearing asks first', async () => {
   expect(screen.getByRole('status')).toHaveTextContent('1 dolu')
   await userEvent.click(screen.getByRole('button', { name: 'Yinele' }))
   expect(screen.getByRole('status')).toHaveTextContent('2 boş')
+})
+
+it('keeps the done button on the undo row', () => {
+  render(<Harness />)
+  const row = screen.getByRole('button', { name: 'Geri al' }).parentElement!
+  expect(row).toContainElement(screen.getByRole('button', { name: 'Bitti' }))
 })

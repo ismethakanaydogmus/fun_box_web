@@ -5,7 +5,7 @@ import { isBlank, padReducer, type Pad } from './drawing'
 import { DrawingView } from './DrawingView'
 import { DrawPad } from './DrawPad'
 import { loadDraft, saveDraft } from './draft'
-import { Note, Sentence } from './Prompt'
+import { Note } from './Prompt'
 import { StepTimer } from './StepTimer'
 import { Toolbar, type Tool } from './Toolbar'
 import type { CizView } from './types'
@@ -30,7 +30,9 @@ export function DrawStep({ view }: { view: CizView }) {
   const [color, setColor] = useState(0)
   const [width, setWidth] = useState(1)
 
-  useEffect(() => saveDraft(view.gameId, view.step, pad), [pad, view.gameId, view.step])
+  useEffect(() => {
+    saveDraft(view.gameId, view.step, pad)
+  }, [pad, view.gameId, view.step])
 
   const blank = isBlank(pad.ops)
   useAutoSubmit(view, left, () => (blank ? null : { drawing: { ops: pad.ops } }), submit)
@@ -49,10 +51,10 @@ export function DrawStep({ view }: { view: CizView }) {
           <p className="font-semibold">Bu çizimi kendi elinle yeniden çiz</p>
         </div>
       ) : (
-        <div className="flex flex-col gap-1">
-          <h2 className="text-sm font-semibold text-ink-soft">Çiz:</h2>
-          <Sentence>{prompt?.text}</Sentence>
-        </div>
+        <h2 className="piece px-3 py-2 font-display text-lg leading-snug font-bold break-words">
+          <span className="font-sans text-sm font-semibold text-ink-soft">Çiz: </span>
+          {prompt?.text}
+        </h2>
       )}
 
       <div ref={box} className="flex min-h-0 flex-1 items-center justify-center">
@@ -61,10 +63,11 @@ export function DrawStep({ view }: { view: CizView }) {
         </div>
       </div>
 
-      <Toolbar pad={pad} dispatch={dispatch} tool={tool} setTool={setTool} color={color} setColor={setColor} width={width} setWidth={setWidth} />
-      <Button variant="primary" disabled={blank} onClick={() => void submit({ drawing: { ops: pad.ops } })}>
-        Bitti
-      </Button>
+      <Toolbar pad={pad} dispatch={dispatch} tool={tool} setTool={setTool} color={color} setColor={setColor} width={width} setWidth={setWidth}>
+        <Button variant="primary" className="w-full" disabled={blank} onClick={() => void submit({ drawing: { ops: pad.ops } })}>
+          Bitti
+        </Button>
+      </Toolbar>
     </div>
   )
 }

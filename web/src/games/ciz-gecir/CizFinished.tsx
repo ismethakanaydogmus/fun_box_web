@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useRealtime } from '../../lib/realtime'
 import { Avatar } from '../../ui/Avatar'
 import { Button } from '../../ui/Button'
@@ -32,6 +32,10 @@ export function CizFinished({ view }: { view: CizView }) {
   const [open, setOpen] = useState(0)
   const user = (id: string) => view.players.find((p) => p.id === id)
   const album = albums[open]
+  // The show leaves the page at the bottom of the last album; each album starts from the top.
+  useEffect(() => {
+    window.scrollTo?.({ top: 0 })
+  }, [open])
 
   async function toLobby() {
     const r = await invoke<string>('EndGame').catch((e: Error) => e.message)

@@ -15,7 +15,7 @@ function ToolButton({ label, pressed, onClick, disabled, children }: { label: st
       aria-pressed={pressed}
       disabled={disabled}
       onClick={onClick}
-      className={`press grid h-11 w-11 shrink-0 place-items-center rounded-[10px] border-2 border-ink disabled:opacity-35 ${pressed ? 'bg-ink text-card' : 'bg-card text-ink'}`}
+      className={`press grid aspect-square max-w-11 min-w-0 flex-1 place-items-center rounded-[10px] border-2 border-ink disabled:opacity-35 ${pressed ? 'bg-ink text-card' : 'bg-card text-ink'}`}
     >
       {children}
     </button>
@@ -47,6 +47,7 @@ export function Toolbar({
   setColor,
   width,
   setWidth,
+  children,
 }: {
   pad: Pad
   dispatch: Dispatch<PadAction>
@@ -56,6 +57,8 @@ export function Toolbar({
   setColor: (c: number) => void
   width: number
   setWidth: (w: number) => void
+  /** Goes at the end of the undo row (the "Bitti" button). */
+  children?: ReactNode
 }) {
   const [palette, setPalette] = useState(false)
   const [confirm, setConfirm] = useState(false)
@@ -81,7 +84,7 @@ export function Toolbar({
           ))}
         </div>
       )}
-      <div className="flex items-center justify-between gap-1.5">
+      <div className="flex items-center gap-1.5">
         <ToolButton label="Kalem" pressed={tool === 'pen'} onClick={() => setTool('pen')}>
           <Icon d={ICONS.pen} />
         </ToolButton>
@@ -96,19 +99,19 @@ export function Toolbar({
           aria-label="Renk"
           aria-expanded={palette}
           onClick={() => setPalette((o) => !o)}
-          className="press grid h-11 w-11 shrink-0 place-items-center rounded-[10px] border-2 border-ink bg-card"
+          className="press grid aspect-square max-w-11 min-w-0 flex-1 place-items-center rounded-[10px] border-2 border-ink bg-card"
         >
-          <span className="h-7 w-7 rounded-full border-2 border-ink" style={{ background: PALETTE[color] }} />
+          <span className="h-3/5 w-3/5 rounded-full border-2 border-ink" style={{ background: PALETTE[color] }} />
         </button>
-        <div className="flex items-center gap-1" role="group" aria-label="Kalınlık">
+        <div className="flex min-w-0 flex-4 items-center justify-end gap-1.5" role="group" aria-label="Kalınlık">
           {WIDTHS.map((w, i) => (
             <ToolButton key={w} label={WIDTH_NAMES[i]} pressed={width === i} onClick={() => setWidth(i)}>
-              <span className="rounded-full bg-current" style={{ width: 4 + i * 5, height: 4 + i * 5 }} />
+              <span className="rounded-full bg-current" style={{ width: 3 + i * 5, height: 3 + i * 5 }} />
             </ToolButton>
           ))}
         </div>
       </div>
-      <div className="flex justify-center gap-3">
+      <div className="flex items-center gap-1.5">
         <ToolButton label="Geri al" onClick={() => dispatch({ type: 'undo' })} disabled={!pad.ops.length}>
           <Icon d={ICONS.undo} />
         </ToolButton>
@@ -118,6 +121,7 @@ export function Toolbar({
         <ToolButton label="Temizle" onClick={() => setConfirm(true)} disabled={isBlank(pad.ops)}>
           <Icon d={ICONS.clear} />
         </ToolButton>
+        <div className="ml-1.5 flex flex-3">{children}</div>
       </div>
       {confirm && (
         <Sheet title="Çizim silinsin mi?" onClose={() => setConfirm(false)}>

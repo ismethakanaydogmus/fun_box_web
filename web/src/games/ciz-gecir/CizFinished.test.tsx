@@ -38,3 +38,13 @@ it('the host goes back to the lobby; others wait', async () => {
   rerender(renderWith(<CizFinished view={finishedView()} />, { rt }))
   expect(screen.getByText('Oda sahibi lobiye dönünce yeni oyun seçilir.')).toBeInTheDocument()
 })
+
+it('starts at the top, and goes back there for each album', async () => {
+  // Newer browsers return a promise from scrollTo; an effect must not hand that back to React.
+  const scroll = vi.fn(() => Promise.resolve())
+  window.scrollTo = scroll as unknown as typeof window.scrollTo
+  render(renderWith(<CizFinished view={finishedView()} />, { rt: fakeRealtime() }))
+  expect(scroll).toHaveBeenCalledTimes(1)
+  await userEvent.click(screen.getByRole('button', { name: 'veli' }))
+  expect(scroll).toHaveBeenCalledTimes(2)
+})
