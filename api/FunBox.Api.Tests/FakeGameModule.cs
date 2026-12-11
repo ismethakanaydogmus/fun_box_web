@@ -44,5 +44,7 @@ public class FakeGameModule : IGameModule
         }
 
         public void OnPlayerConnectionChanged(Guid userId, bool connected) { }
+
+        public object? AssetFor(Guid userId, string id) => id == "mine" ? new { owner = userId } : null;
     }
 }

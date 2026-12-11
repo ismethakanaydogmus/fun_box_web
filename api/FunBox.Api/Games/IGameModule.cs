@@ -37,6 +37,12 @@ public interface IGameSession
     /// Return true if the state changed and must be broadcast.
     /// </summary>
     bool Tick() => false;
+
+    /// <summary>
+    /// A large piece of game data fetched apart from the room state (e.g. a drawing), so broadcasts stay small.
+    /// The session decides who may have it: return null for an unknown id or one this user must not see.
+    /// </summary>
+    object? AssetFor(Guid userId, string id) => null;
 }
 
 public class GameStartException(string message) : Exception(message);

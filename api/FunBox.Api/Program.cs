@@ -7,6 +7,7 @@ using FunBox.Api.Games.IsimSehir;
 using FunBox.Api.Games.Tabu;
 using FunBox.Api.Games.KarisikKelimeler;
 using FunBox.Api.Games.SonKart;
+using FunBox.Api.Games.CizGecir;
 using FunBox.Api.Games.KimDahaMuhtemel;
 using FunBox.Api.Games.Tombala;
 using FunBox.Api.Profile;
@@ -46,6 +47,7 @@ builder.Services.AddSingleton<IGameModule, MuhtemelModule>();
 builder.Services.AddSingleton<IKarisikWordSource, EfKarisikWordSource>();
 builder.Services.AddSingleton<IGameModule, KarisikModule>();
 builder.Services.AddSingleton<IGameModule, SonKartModule>();
+builder.Services.AddSingleton<IGameModule, CizGecirModule>();
 builder.Services.AddSingleton<RoomManager>();
 builder.Services.AddSingleton<JoinAttempts>();
 builder.Services.AddSingleton<PresenceTracker>();
@@ -54,7 +56,8 @@ builder.Services.AddSingleton<RoomBroadcaster>();
 builder.Services.AddSingleton<InviteStore>();
 builder.Services.AddSingleton<IRoomEvents, SignalRRoomEvents>();
 builder.Services.AddSingleton<IUserIdProvider, SubClaimUserIdProvider>();
-builder.Services.AddSignalR();
+// Drawings in Çiz Geçir can be up to 256 KB; the default limit is 32 KB.
+builder.Services.AddSignalR(o => o.MaximumReceiveMessageSize = 512 * 1024);
 builder.Services.AddHostedService<RoomCleanupService>();
 builder.Services.AddHostedService<GameTickService>();
 
