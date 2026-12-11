@@ -41,7 +41,7 @@ export function Seats({
             <li
               key={s.user.id}
               data-user={s.user.id}
-              aria-label={`${s.user.username}, ${s.lastCard ? 'son kart' : `${s.cards} kart`}`}
+              aria-label={`${s.user.username}, ${s.lastCard ? 'son kart' : `${s.cards} kart`}${s.connected ? '' : ', bağlantı yok'}`}
               aria-current={on ? 'true' : undefined}
               className="flex w-16 shrink-0 flex-col items-center gap-0.5"
             >
@@ -63,11 +63,22 @@ export function Seats({
                   </svg>
                 )}
                 <Avatar user={s.user} size={42} dim={!s.connected} />
-                <span
-                  aria-hidden
-                  className={`absolute -right-0.5 -bottom-0.5 min-w-6 rounded-full border-2 border-ink px-1 text-center text-xs font-bold tabular-nums ${s.lastCard ? 'bg-brick text-card' : 'bg-card'}`}
-                >
-                  {s.cards}
+                <span aria-hidden className="absolute -right-2 -bottom-0.5 flex items-end gap-0.5">
+                  {/* A small fan of cards, up to three, next to the count. */}
+                  <span className="flex pb-0.5">
+                    {[0, 1, 2].slice(0, Math.min(s.cards, 3)).map((i, _, all) => (
+                      <span
+                        key={i}
+                        className="-ml-1.5 h-4 w-3 rounded-[3px] border-[1.5px] border-ink bg-card first:ml-0"
+                        style={{ transform: `rotate(${(i - (all.length - 1) / 2) * 16}deg)` }}
+                      />
+                    ))}
+                  </span>
+                  <span
+                    className={`relative min-w-6 rounded-full border-2 border-ink px-1 text-center text-xs font-bold tabular-nums ${s.lastCard ? 'bg-brick text-card' : 'bg-card'}`}
+                  >
+                    {s.cards}
+                  </span>
                 </span>
               </span>
               <span aria-hidden className={`w-full truncate text-center text-xs ${s.user.id === meId ? 'font-bold' : ''}`}>

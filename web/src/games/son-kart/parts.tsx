@@ -62,7 +62,8 @@ export function Standings({ seats, winners = [] }: { seats: SeatView[]; winners?
 /** The cards left in each loser's hand, turned over, with what they were worth. */
 export function Revealed({ result, seats }: { result: HandResult; seats: SeatView[] }) {
   const name = (id: string) => seats.find((s) => s.user.id === id)?.user.username ?? ''
-  const rows = result.hands.filter((h) => h.user !== result.winner)
+  // Someone who has left meanwhile has no seat, and so no name to show.
+  const rows = result.hands.filter((h) => h.user !== result.winner && seats.some((s) => s.user.id === h.user))
   return (
     <ul aria-label="Kalan kartlar" className="flex flex-col gap-3">
       {rows.map((h) => (

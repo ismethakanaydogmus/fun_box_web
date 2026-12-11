@@ -41,7 +41,7 @@ it('lists my cards in the order the server sorted them', async () => {
     'Mürdüm 9',
     'Renk',
   ])
-  expect(hand().getByRole('button', { name: 'Mürdüm 9' })).toBeDisabled()
+  expect(hand().getByRole('button', { name: 'Mürdüm 9' })).toHaveAttribute('aria-disabled', 'true')
 })
 
 it('first tap picks a card, the second plays it', async () => {
@@ -79,7 +79,7 @@ it('draws, then can pass', async () => {
 it('on someone else’s turn says whose and keeps my cards in hand', async () => {
   const { rt } = await show(waitingView())
   expect(screen.getByText("Sıra ayse'de")).toBeInTheDocument()
-  for (const b of hand().getAllByRole('button')) expect(b).toBeDisabled()
+  for (const b of hand().getAllByRole('button')) expect(b).toHaveAttribute('aria-disabled', 'true')
   expect(screen.queryByRole('button', { name: 'Kart çek' })).not.toBeInTheDocument()
   await userEvent.click(hand().getByRole('button', { name: 'Çuha 3' }))
   expect(rt.invoke).not.toHaveBeenCalled()
@@ -113,7 +113,7 @@ it('buzzes once when my turn comes', async () => {
 it('with a penalty on me: says so, shows the badge, and pays it', async () => {
   const { rt } = await show(tableView({ penalty: 4, playable: [5] }))
   expect(screen.getByText('+4 çekiyorsun ya da aktar')).toBeInTheDocument()
-  expect(screen.getByLabelText('Birikmiş ceza')).toHaveTextContent('+4')
+  expect(screen.getByRole('img', { name: 'Birikmiş ceza +4' })).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Kart çek' })).not.toBeInTheDocument()
   await userEvent.click(btn('+4 çek'))
   expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'draw', { hand: 1, turn: 6 })
@@ -170,4 +170,43 @@ it('keeps my hand in place between turns, only the pick is dropped', async () =>
   rerender(renderWith(<SonKartTable view={tableView({ turn: 7 })} />, { rt }))
   expect(screen.getByRole('list', { name: 'Elim' }).parentElement).toBe(strip)
   expect(hand().getByRole('button', { name: 'Çuha 3' })).toHaveAttribute('aria-pressed', 'false')
+})
+
+it('names who threw the penalty', async () => {
+  const thrown = { seq: 3, user: ayse.id, kind: 'play' as const, card: { id: 77, color: null, kind: 'arti4' as const, number: 0 }, count: 0 }
+  await show(tableView({ penalty: 6, playable: [5], lastMove: thrown }))
+  expect(screen.getByText('ayse +4 attı, 6 kart çekiyorsun ya da aktar')).toBeInTheDocument()
+})
+
+it('off-turn cards stay reachable by keyboard', async () => {
+  await show(waitingView())
+  for (const b of hand().getAllByRole('button')) expect(b).not.toBeDisabled()
+})
+
+it('the draw pile says it draws', async () => {
+  const { rt } = await show()
+  await userEvent.click(btn('Kart çek, destede 70 kart'))
+  expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'draw', { hand: 1, turn: 6 })
+})
+
+it('a disconnected seat says so', async () => {
+  await show(tableView({ seats: tableView().seats.map((s) => (s.user.id === can.id ? { ...s, connected: false } : s)) }))
+  expect(screen.getByRole('listitem', { name: 'can, 7 kart, bağlantı yok' })).toBeInTheDocument()
+})
+
+it('a quick double tap sends one draw and one play', async () => {
+  const rt = fakeRealtime({ invoke: vi.fn(() => new Promise(() => {})) as never })
+  await show(tableView(), rt)
+  await userEvent.dblClick(btn('Kart çek'))
+  expect(rt.invoke).toHaveBeenCalledTimes(1)
+})
+
+it('a third tap on a played card sends nothing more', async () => {
+  const rt = fakeRealtime({ invoke: vi.fn(() => new Promise(() => {})) as never })
+  await show(tableView(), rt)
+  const c3 = hand().getByRole('button', { name: 'Çuha 3' })
+  await userEvent.click(c3)
+  await userEvent.click(c3)
+  await userEvent.click(c3)
+  expect(rt.invoke).toHaveBeenCalledTimes(1)
 })

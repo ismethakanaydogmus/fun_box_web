@@ -215,6 +215,7 @@ public class SonKartSessionTests
         Assert.Null(await t.Play(t.Host, "c7"));
         Assert.Equal("Sıra geçti.", await t.Act(t[1], "play", new { hand = 1, turn = stale, card = t.Card(t[1], "c9").Id }));
         Assert.Equal("Sıra geçti.", await t.Act(t.Host, "draw", new { hand = 1, turn = stale }));
+        Assert.False(t.Session.Tick());
     }
 
     [Fact]
@@ -480,6 +481,17 @@ public class SonKartSessionTests
     }
 
     [Fact]
+    public async Task TimeoutDraw_ClosesCatchWindow()
+    {
+        var t = await HostDownToTwo();
+        Assert.Null(await t.Play(t.Host, "c7"));
+        Assert.Equal(t.Host.Id, t.V.Catchable);
+        Assert.True(t.TimeUp());
+        Assert.Null(t.V.Catchable);
+        Assert.Equal("Yakalanacak kimse yok.", await t.Catch(t[1], t.Host));
+    }
+
+    [Fact]
     public async Task CannotCatchYourself()
     {
         var t = await HostDownToTwo();
@@ -693,7 +705,7 @@ public class SonKartSessionTests
     }
 
     [Fact]
-    public async Task LeaverBeforeTurn_KeepsTurnOrder()
+    public async Task HostLeavingOnTurn_PassesToNext()
     {
         var t = new SonKartTable(others: 2);
         t.Deal("c5", H([], [], []), "h3");
@@ -703,6 +715,36 @@ public class SonKartSessionTests
         Assert.True(t.Session.Tick());
         Assert.Equal(t[0].Id, t.V.TurnUser); // host left on its turn → p1
         Assert.Equal("Sıra sende değil.", await t.Draw(p2));
+    }
+
+    [Fact]
+    public async Task LeaverOnTurn_AgainstTheClock_PassesTheOtherWay()
+    {
+        var t = new SonKartTable(others: 2);
+        t.Deal("c5", H(["c-don"], [], []));
+        Assert.Null(await t.Begin());
+        var p1 = t[1];
+        Assert.Null(await t.Play(t.Host, "c-don"));
+        Assert.Equal(t[2].Id, t.V.TurnUser);
+        t.Remove(t[2]);
+        Assert.True(t.Session.Tick());
+        Assert.Equal(p1.Id, t.V.TurnUser);
+    }
+
+    [Fact]
+    public async Task StarterLeaving_TheirNeighbourStartsNext()
+    {
+        var t = new SonKartTable(others: 2);
+        t.Deal("c5", H([], HostRun, Loser), Nines);
+        Assert.Null(await t.Begin());
+        Assert.Equal(t.Host.Id, t.V.TurnUser);
+        t.Remove(t.Host);
+        t.Host = t[0];
+        Assert.True(t.Session.Tick());
+        await Empty(t, t[0], t[1], HostRun);
+        Assert.Equal("handOver", t.V.Stage);
+        Assert.Null(await t.Next());
+        Assert.Equal(t[0].Id, t.V.TurnUser);
     }
 
     [Fact]

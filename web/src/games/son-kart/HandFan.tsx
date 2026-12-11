@@ -39,9 +39,14 @@ export function HandFan({
                 type="button"
                 aria-label={cardLabel(c)}
                 aria-pressed={up}
-                disabled={!ok}
-                onClick={() => (up ? onPlay(c) : setPick({ turn, id: c.id }))}
-                className={`block rounded-lg transition-transform duration-150 ease-out motion-reduce:transition-none ${
+                // Not `disabled`: off-turn cards stay reachable for keyboards and screen readers.
+                aria-disabled={!ok}
+                onClick={() => {
+                  if (!ok) return
+                  if (up) onPlay(c)
+                  else setPick({ turn, id: c.id })
+                }}
+                className={`block rounded-lg ${ok ? '' : 'cursor-default'} transition-transform duration-150 ease-out motion-reduce:transition-none ${
                   up ? '-translate-y-5' : ok ? '-translate-y-2' : ''
                 }`}
               >

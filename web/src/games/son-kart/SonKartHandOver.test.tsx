@@ -39,3 +39,9 @@ it('others wait for the host', () => {
   expect(screen.queryByRole('button', { name: 'Sonraki el' })).not.toBeInTheDocument()
   expect(screen.getByText('Oda sahibi sonraki eli başlatacak.')).toBeInTheDocument()
 })
+
+it('someone who left meanwhile is not listed nameless', () => {
+  const v = handOverView()
+  render(renderWith(<SonKartHandOver view={{ ...v, seats: v.seats.filter((s) => s.user.id !== me.id) }} />, { rt: fakeRealtime() }))
+  expect(within(screen.getByRole('list', { name: 'Kalan kartlar' })).queryByRole('listitem', { name: /^: / })).not.toBeInTheDocument()
+})
