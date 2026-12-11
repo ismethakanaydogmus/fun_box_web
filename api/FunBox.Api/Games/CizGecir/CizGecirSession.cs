@@ -46,6 +46,7 @@ public sealed class CizGecirSession(
     private readonly Dictionary<Guid, string> _ideas = [];
     private readonly Dictionary<string, Drawing> _drawings = [];
     private int _drawingSeq;
+    private int _showAlbum, _revealed;
 
     /// <summary>A refused action can still change the game (the step closed); the next tick must broadcast that.</summary>
     private bool _unbroadcast;
@@ -63,7 +64,7 @@ public sealed class CizGecirSession(
     {
         await Task.CompletedTask;
         if (IsFinished) return "Oyun bitti.";
-        var changed = Expire();
+        var changed = Sync() | Expire();
         var error = action switch
         {
             "settings" => Settings(userId, payload),
@@ -72,6 +73,7 @@ public sealed class CizGecirSession(
             "edit" => Edit(userId, payload),
             "idea" => Idea(userId, payload),
             "endStep" => EndStep(userId, payload),
+            "next" => Next(userId, payload),
             _ => "Bilinmeyen hamle.",
         };
         if (error is not null && changed) _unbroadcast = true;
@@ -80,7 +82,7 @@ public sealed class CizGecirSession(
 
     public bool Tick()
     {
-        var changed = Expire() | _unbroadcast;
+        var changed = Sync() | Expire() | _unbroadcast;
         _unbroadcast = false;
         return changed;
     }
@@ -213,6 +215,24 @@ public sealed class CizGecirSession(
         return anyDone && !waiting.Any();
     }
 
+    /// <summary>
+    /// Catches up with who is in the room: with fewer than two players left the rest of the game is skipped to the album,
+    /// and a step whose last awaited player left ends now.
+    /// </summary>
+    private bool Sync()
+    {
+        if (Stage != "playing") return false;
+        var here = players().Select(p => p.User.Id).ToHashSet();
+        if (_players.Count(p => here.Contains(p.Id)) < 2)
+        {
+            while (Stage == "playing") CloseStep();
+            return true;
+        }
+        if (!EveryoneDone()) return false;
+        CloseStep();
+        return true;
+    }
+
     /// <summary>Closes the step once its time and the grace period have run out.</summary>
     private bool Expire()
     {
@@ -243,10 +263,25 @@ public sealed class CizGecirSession(
         else
         {
             Stage = "album";
+            _showAlbum = 0;
+            _revealed = 1;
             _deadline = null;
             _subs.Clear();
             _done.Clear();
         }
+    }
+
+    // ---------- the album ----------
+
+    private string? Next(Guid userId, JsonElement payload)
+    {
+        if (userId != hostId()) return HostOnly;
+        if (Stage != "album") return "Albüm gösterimi başlamadı.";
+        if (Int(payload, "album") != _showAlbum || Int(payload, "revealed") != _revealed) return "Zaten açıldı.";
+        if (_revealed < _steps) _revealed++;
+        else if (_showAlbum + 1 < N) (_showAlbum, _revealed) = (_showAlbum + 1, 1);
+        else Stage = "finished";
+        return null;
     }
 
     /// <summary>The album player i works on in step k.</summary>
@@ -272,8 +307,9 @@ public sealed class CizGecirSession(
             playing && _deadline is { } d ? (int)Math.Max(0, (d - Now).TotalMilliseconds) : null,
             playing && me >= 0 ? TaskFor(me) : null,
             playing ? [.. _players.Where(p => _done.Contains(p.Id)).Select(p => p.Id)] : [],
-            null,
-            null);
+            Stage == "album" ? new ShowView(_showAlbum, N, _players[_showAlbum].Id, _revealed, _steps,
+                [.. _albums[_showAlbum].Take(_revealed).Select(e => e.ToView())]) : null,
+            IsFinished ? [.. _albums.Select((entries, a) => new AlbumView(_players[a].Id, [.. entries.Select(e => e.ToView())]))] : null);
     }
 
     private MyTask TaskFor(int i)
@@ -296,8 +332,25 @@ public sealed class CizGecirSession(
     public object? AssetFor(Guid userId, string id)
     {
         if (!_drawings.TryGetValue(id, out var drawing)) return null;
-        if (drawing.Author != userId) return null;
+        if (drawing.Author != userId && !MaySee(userId, id)) return null;
         return JsonDocument.Parse(drawing.Json).RootElement.Clone();
+    }
+
+    private bool MaySee(Guid userId, string id)
+    {
+        switch (Stage)
+        {
+            case "playing":
+                var me = _players.FindIndex(p => p.Id == userId);
+                return me >= 0 && _step > 0 && TaskFor(me).Prompt?.DrawingId == id;
+            case "album":
+                return _albums.Take(_showAlbum).Any(a => a.Any(e => e.DrawingId == id))
+                    || _albums[_showAlbum].Take(_revealed).Any(e => e.DrawingId == id);
+            case "finished":
+                return _albums.Any(a => a.Any(e => e.DrawingId == id));
+            default:
+                return false;
+        }
     }
 
     // ---------- helpers ----------

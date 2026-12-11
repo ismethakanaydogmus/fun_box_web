@@ -1,3 +1,4 @@
+using FunBox.Api.Common;
 using FunBox.Api.Games.CizGecir;
 
 namespace FunBox.Api.Tests;
@@ -337,5 +338,185 @@ public class CizGecirSessionTests
         Assert.Null(t.Task(t[1]).Idea);
         await t.AllDo();
         Assert.Equal("Bu adımda çizim yapılır.", await t.Act(t.Host, "idea", new { step = 1 }));
+    }
+
+    // ---------- leavers ----------
+
+    [Fact]
+    public async Task Leaver_NotWaitedFor_StepsEmpty()
+    {
+        var t = new CizGecirTable(others: 3);
+        await t.Begin();
+        await t.AllDo();
+        var gone = t[3];
+        t.Remove(gone);
+        foreach (var u in new[] { t.Host, t[1], t[2] }) await t.Draw(u);
+        Assert.Equal(2, t.V.Step);
+        // p3 drew album 2 in step 1; its describer (host, i=0 … album (0-2) mod 4 = 2) gets the sentence back.
+        var task = t.Task(t.Host);
+        Assert.True(task.PromptSkipped);
+        Assert.Equal("text", task.Prompt!.Kind);
+    }
+
+    [Fact]
+    public async Task Leaver_WhoWasTheLastToWaitFor_EndsTheStepOnTick()
+    {
+        var t = new CizGecirTable(others: 3);
+        await t.Begin();
+        foreach (var u in new[] { t.Host, t[1], t[2] }) await t.Write(u, "x");
+        Assert.Equal(0, t.V.Step);
+        t.Remove(t[3]);
+        Assert.True(t.Session.Tick());
+        Assert.Equal(1, t.V.Step);
+    }
+
+    [Fact]
+    public async Task Rejoiner_ContinuesFromCurrentStep()
+    {
+        var t = new CizGecirTable(others: 3);
+        await t.Begin();
+        var p3 = t[3];
+        t.Remove(p3);
+        await t.AllDo();
+        t.Readd(p3);
+        Assert.True(t.View(p3).IsPlayer);
+        Assert.Equal("draw", t.Task(p3).Kind);
+        Assert.Null(await t.Draw(p3));
+        Assert.Contains(p3.Id, t.V.Done);
+    }
+
+    [Fact]
+    public async Task Disconnected_DoesNotBlockEarlyEnd()
+    {
+        var t = new CizGecirTable(others: 3);
+        await t.Begin();
+        t.SetConnected(t[3], false);
+        foreach (var u in new[] { t.Host, t[1], t[2] }) await t.Write(u, "x");
+        Assert.Equal(1, t.V.Step);
+        Assert.True(t.Task(t.Host).Prompt!.Suggested);
+    }
+
+    [Fact]
+    public async Task AllDisconnected_DoesNotCascade()
+    {
+        var t = new CizGecirTable();
+        await t.Begin();
+        foreach (var u in new[] { t.Host, t[1], t[2] }) t.SetConnected(u, false);
+        for (var i = 0; i < 10; i++)
+        {
+            t.Time.Advance(TimeSpan.FromSeconds(1));
+            t.Session.Tick();
+        }
+        Assert.Equal(0, t.V.Step);
+        Assert.Equal("playing", t.V.Stage);
+    }
+
+    [Fact]
+    public async Task BelowTwo_JumpsToAlbum()
+    {
+        var t = new CizGecirTable();
+        await t.Begin();
+        await t.Write(t.Host, "kalan");
+        var (p1, p2) = (t[1], t[2]);
+        t.Remove(p1);
+        t.Remove(p2);
+        Assert.True(t.Session.Tick());
+        Assert.Equal("album", t.V.Stage);
+        var show = t.V.Show!;
+        Assert.Equal(0, show.Album);
+        Assert.Equal(3, show.Total);
+        Assert.Equal("kalan", show.Entries[0].Text);
+    }
+
+    // ---------- the album ----------
+
+    private static async Task<CizGecirTable> Played(int others = 2)
+    {
+        var t = new CizGecirTable(others);
+        await t.Begin();
+        while (t.V.Stage == "playing") await t.AllDo();
+        return t;
+    }
+
+    private static Task<string?> Next(CizGecirTable t, UserDto? who = null) =>
+        t.Act(who ?? t.Host, "next", new { album = t.V.Show!.Album, revealed = t.V.Show.Revealed });
+
+    [Fact]
+    public async Task Album_RevealOrder_HostOnly()
+    {
+        var t = await Played();
+        var show = t.V.Show!;
+        Assert.Equal((0, 3, 1, 3), (show.Album, show.Albums, show.Revealed, show.Total));
+        Assert.Equal(t.Order[0].Id, show.Owner);
+        Assert.Single(show.Entries);
+        Assert.Equal("Bunu yalnızca oda sahibi yapabilir.", await Next(t, t[1]));
+        Assert.Equal("Zaten açıldı.", await t.Act(t.Host, "next", new { album = 0, revealed = 2 }));
+        var nexts = 0;
+        while (t.V.Stage == "album")
+        {
+            Assert.Null(await Next(t));
+            nexts++;
+            if (t.V.Show is { } s) Assert.Equal(s.Revealed, s.Entries.Count);
+        }
+        Assert.Equal(9, nexts);
+        Assert.Equal("finished", t.V.Stage);
+    }
+
+    [Fact]
+    public async Task Next_BeforeAlbum_Refused()
+    {
+        var t = new CizGecirTable();
+        await t.Begin();
+        Assert.Equal("Albüm gösterimi başlamadı.", await t.Act(t.Host, "next", new { album = 0, revealed = 1 }));
+    }
+
+    [Fact]
+    public async Task Finished_ListsAllAlbums()
+    {
+        var t = await Played(others: 3);
+        while (t.V.Stage == "album") await Next(t);
+        var albums = t.V.Albums!;
+        Assert.Equal(4, albums.Count);
+        for (var a = 0; a < 4; a++)
+        {
+            Assert.Equal(t.Order[a].Id, albums[a].Owner);
+            Assert.Equal(["text", "drawing", "text", "drawing"], albums[a].Entries.Select(e => e.Kind));
+            for (var k = 0; k < 4; k++) Assert.Equal(t.Order[(a + k) % 4].Id, albums[a].Entries[k].Author);
+            Assert.Equal($"{t.Order[a].Username} 0", albums[a].Entries[0].Text);
+        }
+        Assert.True(t.Session.IsFinished);
+    }
+
+    // ---------- who may see a drawing ----------
+
+    [Fact]
+    public async Task Asset_Permissions()
+    {
+        var t = new CizGecirTable();
+        await t.Begin();
+        await t.AllDo();
+        await t.AllDo();
+        // Step 2: p2 describes album 0, drawn by p1; host drew album 2, p1 drew album 0, p2 drew album 1.
+        var p1Drawing = t.Task(t[2]).Prompt!.DrawingId!;
+        var hostDrawing = t.Task(t[1]).Prompt!.DrawingId!;
+        var p2Drawing = t.Task(t.Host).Prompt!.DrawingId!;
+        Assert.NotNull(t.Session.AssetFor(t[2].Id, p1Drawing));
+        Assert.Null(t.Session.AssetFor(t[2].Id, hostDrawing));
+        Assert.NotNull(t.Session.AssetFor(t.Host.Id, hostDrawing));
+        Assert.Null(t.Session.AssetFor(t[1].Id, p2Drawing));
+        Assert.Null(t.Session.AssetFor(t[1].Id, "nope"));
+
+        await t.AllDo();
+        var watcher = t.Add("izleyici");
+        Assert.Equal("album", t.V.Stage);
+        // Album 0's drawing (step 1, by p1) is not revealed yet.
+        Assert.Null(t.Session.AssetFor(watcher.Id, p1Drawing));
+        Assert.Null(t.Session.AssetFor(t.Host.Id, p1Drawing));
+        await Next(t);
+        Assert.NotNull(t.Session.AssetFor(watcher.Id, p1Drawing));
+        Assert.Null(t.Session.AssetFor(watcher.Id, hostDrawing));
+        while (t.V.Stage == "album") await Next(t);
+        Assert.NotNull(t.Session.AssetFor(watcher.Id, hostDrawing));
+        Assert.NotNull(t.Session.AssetFor(watcher.Id, p2Drawing));
     }
 }
