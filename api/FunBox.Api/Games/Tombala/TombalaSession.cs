@@ -13,7 +13,7 @@ namespace FunBox.Api.Games.Tombala;
 public sealed partial class TombalaSession(Func<Guid> hostId, Func<Guid, UserDto?> member, TimeProvider time, int[]? drawOrder = null)
     : IGameSession
 {
-    public const int MaxCards = 6;
+    public const int MaxCards = 6, MinPlayers = 2;
 
     private readonly Dictionary<Guid, List<TombalaCard>> _cards = [];
     private readonly List<Guid> _cardOrder = []; // who took cards first, for a stable list
@@ -78,7 +78,7 @@ public sealed partial class TombalaSession(Func<Guid> hostId, Func<Guid, UserDto
     {
         if (userId != hostId()) return "Çekilişi oda sahibi başlatır.";
         var players = _cards.Where(kv => kv.Value.Count > 0 && member(kv.Key) is not null).Select(kv => kv.Key).ToList();
-        if (players.Count == 0) return "Başlamak için en az bir kişi kart almalı.";
+        if (players.Count < MinPlayers) return "Başlamak için en az iki kişi kart almalı.";
         foreach (var id in players)
         {
             _participants.Add(id);

@@ -121,16 +121,30 @@ public class TombalaSetupTests
     public async Task Begin_NoCards_ReturnsMessage()
     {
         var t = new TombalaTable();
-        Assert.Equal("Başlamak için en az bir kişi kart almalı.", await t.Act(t.Host, "begin"));
+        Assert.Equal("Başlamak için en az iki kişi kart almalı.", await t.Act(t.Host, "begin"));
+    }
+
+    [Fact]
+    public async Task Begin_OneWithCards_NotEnough()
+    {
+        var t = new TombalaTable();
+        var (a, b) = (t.Add("a"), t.Add("b"));
+        await t.Act(a, "addCard");
+        await t.Act(a, "addCard");
+        Assert.Equal("Başlamak için en az iki kişi kart almalı.", await t.Act(t.Host, "begin"));
+        Assert.Equal("setup", t.Session.Stage);
+        await t.Act(b, "addCard");
+        Assert.Null(await t.Act(t.Host, "begin"));
     }
 
     [Fact]
     public async Task Begin_IgnoresCardsOfPlayersWhoLeft()
     {
         var t = new TombalaTable();
-        var (a, b) = (t.Add("a"), t.Add("b"));
+        var (a, b, c) = (t.Add("a"), t.Add("b"), t.Add("c"));
         await t.Act(a, "addCard");
         await t.Act(b, "addCard");
+        await t.Act(c, "addCard");
         t.Members.Remove(b.Id);
 
         Assert.Null(await t.Act(t.Host, "begin"));
@@ -146,6 +160,7 @@ public class TombalaSetupTests
         var t = new TombalaTable();
         var a = t.Add("a");
         await t.Act(a, "addCard");
+        await t.Act(t.Add("b"), "addCard");
         await t.Act(t.Host, "begin");
 
         Assert.Equal("Kartlar kilitlendi.", await t.Act(a, "addCard"));

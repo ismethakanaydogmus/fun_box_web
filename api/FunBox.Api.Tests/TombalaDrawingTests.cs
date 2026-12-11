@@ -97,6 +97,7 @@ public class TombalaDrawingTests
         var t = new TombalaTable(); // real shuffle
         var a = t.Add("a");
         await t.Act(a, "addCard");
+        await t.Act(t.Add("b"), "addCard");
         await t.Act(t.Host, "begin");
         for (var i = 0; i < 90; i++)
         {
@@ -322,6 +323,7 @@ public class TombalaDrawingTests
     public async Task Spectator_NotParticipant_NoCards()
     {
         var g = await Started(bothCards: false);
+        await g.T.Act(g.T.Host, "addCard");
         await g.Begin();
         var late = g.T.Add("late");
 

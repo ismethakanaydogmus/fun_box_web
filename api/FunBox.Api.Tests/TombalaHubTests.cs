@@ -77,7 +77,7 @@ public class TombalaHubTests(ApiFactory api)
     {
         var (_, h, a, b, _) = await Table();
         await using var _1 = h; await using var _2 = a; await using var _3 = b;
-        Assert.Equal("Başlamak için en az bir kişi kart almalı.", await Act(h, "begin"));
+        Assert.Equal("Başlamak için en az iki kişi kart almalı.", await Act(h, "begin"));
     }
 
     [Fact]
@@ -105,6 +105,7 @@ public class TombalaHubTests(ApiFactory api)
         Assert.Equal("ok", await c.Invoke<string>("JoinRoom", code));
 
         Assert.Equal("ok", await Act(c, "addCard"));
+        Assert.Equal("ok", await Act(b, "addCard"));
         Assert.Equal("ok", await Act(h, "begin"));
 
         Assert.True((await HubClient.WaitFor(() => Tv(c.LastRoom) is { Stage: "drawing" } v ? v : null)).Drawing!.Participant);
@@ -116,6 +117,7 @@ public class TombalaHubTests(ApiFactory api)
         var (code, h, a, b, _) = await Table();
         await using var _1 = h; await using var _2 = a; await using var _3 = b;
         await Act(a, "addCard");
+        await Act(b, "addCard");
         await Act(h, "begin");
         var late = await NewUser();
         await using var c = await HubClient.ConnectAsync(api, late.Token);
@@ -133,6 +135,7 @@ public class TombalaHubTests(ApiFactory api)
         var (code, h, a, b, ua) = await Table();
         await using var _1 = h; await using var _3 = b;
         await Act(a, "addCard");
+        await Act(b, "addCard");
         await Act(h, "begin");
         await HubClient.WaitFor(() => Tv(a.LastRoom) is { Stage: "drawing" } ? a.LastRoom : null);
         await DrawUntil(h, a, d => d.MyCards[0].Marked.Count > 0);
@@ -154,6 +157,7 @@ public class TombalaHubTests(ApiFactory api)
         var (_, h, a, b, ua) = await Table();
         await using var _2 = a; await using var _3 = b;
         await Act(a, "addCard");
+        await Act(b, "addCard");
         await Act(h, "begin");
         await h.Invoke("LeaveRoom");
         await h.DisposeAsync();

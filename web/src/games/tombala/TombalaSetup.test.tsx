@@ -37,10 +37,10 @@ it('only the host starts the draw', async () => {
 })
 
 it('shows the server message when an action is refused', async () => {
-  const rt = fakeRealtime({ invoke: vi.fn().mockResolvedValue('Başlamak için en az bir kişi kart almalı.') })
+  const rt = fakeRealtime({ invoke: vi.fn().mockResolvedValue('Başlamak için en az iki kişi kart almalı.') })
   render(renderWith(<TombalaSetup view={setupView({ isHost: true, myCards: [] })} />, { rt }))
 
   await userEvent.click(screen.getByRole('button', { name: 'Çekilişi başlat' }))
 
-  expect(await screen.findByText('Başlamak için en az bir kişi kart almalı.')).toBeInTheDocument()
+  expect(await screen.findByText('Başlamak için en az iki kişi kart almalı.')).toBeInTheDocument()
 })
