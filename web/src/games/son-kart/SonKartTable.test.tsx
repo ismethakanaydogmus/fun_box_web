@@ -144,6 +144,11 @@ it('no call button once called, or with more cards', async () => {
   expect(screen.queryByRole('button', { name: 'Son kart!' })).not.toBeInTheDocument()
 })
 
+it('no call button with two cards when neither can be played', async () => {
+  await show(tableView({ hand: tableView().hand.slice(0, 2), playable: [] }))
+  expect(screen.queryByRole('button', { name: 'Son kart!' })).not.toBeInTheDocument()
+})
+
 it('someone forgot: I can catch them', async () => {
   const { rt } = await show(waitingView({ catchable: ayse.id }))
   await userEvent.click(btn('Yakala!'))

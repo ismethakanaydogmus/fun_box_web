@@ -179,6 +179,19 @@ describe('round over', () => {
     expect(screen.getByText('Oda sahibi sonraki kelimeye geçecek.')).toBeInTheDocument()
   })
 
+  it('on a short screen the column is lined up again when the word ends, so the next button is in sight', async () => {
+    vi.stubGlobal('innerHeight', 400)
+    const scroll = vi.fn()
+    Element.prototype.scrollIntoView = scroll
+    const rt = fakeRealtime()
+    const { rerender } = await show(playingView(), rt)
+    scroll.mockClear()
+    rerender(renderWith(<KarisikRound view={roundOverView({ isHost: true })} />, { rt }))
+    expect(screen.getByRole('button', { name: 'Sonraki kelime' })).toBeInTheDocument()
+    expect(scroll).toHaveBeenCalledWith({ block: 'end' })
+    delete (Element.prototype as { scrollIntoView?: unknown }).scrollIntoView
+  })
+
   it('when nobody got it: time is up and the word is shown', async () => {
     await show(roundOverView({ solved: null, feed: playingView().feed }))
     const rows = within(screen.getByRole('log', { name: 'Tahminler' })).getAllByRole('listitem')

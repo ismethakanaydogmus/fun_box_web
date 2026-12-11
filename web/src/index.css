@@ -37,9 +37,9 @@
 @layer base {
   html {
     color: var(--color-ink);
-    /* light pine planks; vector, so it stays sharp at any pixel density */
+    /* light pine planks, drawn once from wood.svg (live SVG noise filters make Android stutter) */
     background-color: #f3cba3;
-    background-image: url('./assets/wood.svg');
+    background-image: url('./assets/wood.webp');
     background-size: 360px auto;
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;

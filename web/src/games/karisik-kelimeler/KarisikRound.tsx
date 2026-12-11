@@ -47,9 +47,11 @@ export function KarisikRound({ view }: { view: KarisikView }) {
   const align = () => {
     if (height === vh) root.current?.scrollIntoView?.({ block: 'end' })
   }
+  // A column as tall as the screen stays lined up with it: when the keyboard opens or closes, and when the word
+  // ends (the box goes, the keyboard closes and the next button takes its place at the bottom).
   useLayoutEffect(() => {
-    if (document.activeElement === box.current && height === vh) root.current?.scrollIntoView?.({ block: 'end' })
-  }, [height, vh])
+    if (height === vh) root.current?.scrollIntoView?.({ block: 'end' })
+  }, [height, vh, view.stage])
 
   const playing = view.stage === 'playing'
   const canType = playing && view.isPlayer

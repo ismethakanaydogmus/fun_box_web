@@ -321,6 +321,7 @@ public sealed class SonKartSession(
             return null;
         }
         if (userId != TurnUser || _hands[userId].Count != 2) return "Son kart demek için iki kartın kalmalı.";
+        if (!_hands[userId].Any(Allowed)) return "Son kart demek için oynayabileceğin bir kartın olmalı.";
         _called = true;
         Record(userId, "call");
         return null;

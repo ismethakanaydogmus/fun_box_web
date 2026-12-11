@@ -53,7 +53,7 @@ export function SonKartTable({ view }: { view: SonKartView }) {
   }
   const me = user?.id
   const justCalled = view.lastMove?.kind === 'call' && view.lastMove.user === me
-  const canCall = view.isPlayer && (view.catchable === me || (myTurn && view.hand.length === 2 && !justCalled))
+  const canCall = view.isPlayer && (view.catchable === me || (myTurn && view.hand.length === 2 && view.playable.length > 0 && !justCalled))
   const canCatch = view.isPlayer && view.catchable !== null && view.catchable !== me
   const owe = myTurn ? view.penalty : 0
   const turnName = view.seats.find((s) => s.user.id === view.turnUser)?.user.username

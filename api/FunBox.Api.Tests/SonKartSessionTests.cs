@@ -471,6 +471,22 @@ public class SonKartSessionTests
     }
 
     [Fact]
+    public async Task Call_RefusedWhenNoCardCanBePlayed()
+    {
+        var t = new SonKartTable();
+        t.Deal("c5", H(["c1", "c2", "c3", "c4", "c6", "h7", "h8"], ["c1", "c2", "c3", "c4", "k6"]));
+        Assert.Null(await t.Begin());
+        foreach (var (mine, theirs) in new[] { ("c1", "c1"), ("c2", "c2"), ("c3", "c3"), ("c4", "c4"), ("c6", "k6") })
+        {
+            Assert.Null(await t.Play(t.Host, mine));
+            Assert.Null(await t.Play(t[1], theirs));
+        }
+        Assert.Equal(2, t.Count(t.Host)); // h7 h8 on a kiremit 6: nothing to play
+        Assert.Equal("Son kart demek için oynayabileceğin bir kartın olmalı.", await t.Call(t.Host));
+        Assert.NotEqual("call", t.V.LastMove?.Kind);
+    }
+
+    [Fact]
     public async Task DoubleCatch_PenaltyOnce()
     {
         var t = await HostDownToTwo();
