@@ -212,7 +212,7 @@ export default function Room() {
               onClick={() => selectGame(g.key)}
               className={`piece relative flex flex-col gap-1 p-4 text-left ${view?.selectedGame === g.key ? 'bg-felt text-card' : ''}`}
             >
-              <span className="pr-14 font-display text-xl font-bold">{g.name}</span>
+              <span className="mt-5 font-display text-lg leading-tight font-bold min-[400px]:text-xl">{g.name}</span>
               <span className="text-xs">{g.blurb}</span>
               <PlayerCount range={g.players} />
               {!g.ready && <span className="mt-2 self-start rounded-full border-2 border-current px-2 text-xs font-semibold">Yakında</span>}
