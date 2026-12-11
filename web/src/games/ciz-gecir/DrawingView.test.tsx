@@ -36,3 +36,11 @@ it('says so when the drawing cannot be had', async () => {
   render(renderWith(<DrawingView id="d8" label="Çizim" />, { rt: fakeRealtime({ invoke }) }))
   expect(await screen.findByText('Çizim yüklenemedi')).toBeInTheDocument()
 })
+
+it('asks for a canvas that is cheap to read back (fills read the pixels)', async () => {
+  const getContext = vi.spyOn(HTMLCanvasElement.prototype, 'getContext')
+  const invoke = vi.fn().mockResolvedValue({ ops: [] })
+  render(renderWith(<DrawingView id="d9" label="Çizim" />, { rt: fakeRealtime({ invoke }) }))
+  await screen.findByRole('img', { name: 'Çizim' })
+  await vi.waitFor(() => expect(getContext).toHaveBeenCalledWith('2d', { willReadFrequently: true }))
+})

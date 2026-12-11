@@ -20,10 +20,18 @@ function Screen({ view }: { view: CizView }) {
   const playing = view.stage === 'playing'
   useWakeLock(playing || view.stage === 'album')
 
-  // A short buzz when a new step starts, so a phone left on the table says it's time.
+  // A short buzz when a new step starts, so a phone left on the table says it's time; a reload mid-step stays quiet.
   useEffect(() => {
-    if (playing && view.isPlayer) navigator.vibrate?.(80)
-  }, [playing, view.isPlayer, view.step])
+    if (!playing || !view.isPlayer) return
+    const key = `cizbuzz:${view.gameId}`
+    try {
+      if (sessionStorage.getItem(key) === String(view.step)) return
+      sessionStorage.setItem(key, String(view.step))
+    } catch {
+      // No storage: buzz anyway.
+    }
+    navigator.vibrate?.(80)
+  }, [playing, view.isPlayer, view.gameId, view.step])
 
   switch (view.stage) {
     case 'setup':

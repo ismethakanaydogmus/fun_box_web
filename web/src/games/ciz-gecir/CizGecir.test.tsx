@@ -29,3 +29,17 @@ it('someone who came late watches', () => {
   show(playingView({ isPlayer: false, task: null }))
   expect(screen.getByText('Oyun sürüyor, albüm gösteriminde sen de izleyeceksin.')).toBeInTheDocument()
 })
+
+it('buzzes when a new step starts, not again when the page is reloaded mid-step', () => {
+  const vibrate = vi.fn()
+  vi.stubGlobal('navigator', { ...navigator, vibrate })
+  sessionStorage.clear()
+  const first = show(playingView({ gameId: 'g1', step: 0 }))
+  expect(vibrate).toHaveBeenCalledTimes(1)
+  first.unmount()
+  const reloaded = show(playingView({ gameId: 'g1', step: 0 }))
+  expect(vibrate).toHaveBeenCalledTimes(1)
+  reloaded.unmount()
+  show(playingView({ gameId: 'g1', step: 1, kind: 'draw', task: task({ kind: 'draw', prompt: { author: me.id, kind: 'text', text: 'x', drawingId: null, empty: false, suggested: false } }) }))
+  expect(vibrate).toHaveBeenCalledTimes(2)
+})

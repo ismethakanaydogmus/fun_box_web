@@ -13,7 +13,7 @@ export function DrawingView({ id, label, replay = false, className = '' }: { id:
   const ready = drawing && drawing !== 'missing' ? drawing : null
 
   useEffect(() => {
-    const ctx = ready && ref.current?.getContext('2d')
+    const ctx = ready && ref.current?.getContext('2d', { willReadFrequently: true })
     if (!ready || !ctx) return
     if (!replay || reducedMotion()) {
       renderOps(ctx, ready.ops)

@@ -54,3 +54,10 @@ it('outside the image does nothing', () => {
   floodFill(img, 25, 3, RED)
   expect(at(img, 0, 0)).toEqual([255, 255, 255, 255])
 })
+
+it('a fill at the far edge (x or y = 800 on the real canvas) still fills', () => {
+  const img = image()
+  floodFill(img, 20, 20, RED)
+  expect(at(img, 19, 19)).toEqual(RED)
+  expect(at(img, 0, 0)).toEqual(RED)
+})

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { PALETTE, WIDTHS, isBlank, padReducer, pointCount, simplify, type Pad } from './drawing'
+import { MAX_OPS, PALETTE, WIDTHS, isBlank, padReducer, pointCount, simplify, type Pad } from './drawing'
 import type { Op } from './types'
 
 const line = (x: number): Op => ({ t: 's', c: 0, w: 1, p: [x, 0, x, 10] })
@@ -39,4 +39,11 @@ it('undo, redo and clear', () => {
 
 it('counts points', () => {
   expect(pointCount([line(1), { t: 'c' }, { t: 'f', c: 1, x: 1, y: 1 }, { t: 's', c: 0, w: 0, p: [1, 1] }])).toBe(3)
+})
+
+it('clearing a drawing already at the op limit starts over instead of going past it', () => {
+  const full: Pad = { ops: Array.from({ length: MAX_OPS }, (_, i) => line(i % 800)), undone: [] }
+  const cleared = padReducer(full, { type: 'clear' })
+  expect(cleared.ops.length).toBeLessThanOrEqual(MAX_OPS)
+  expect(isBlank(cleared.ops)).toBe(true)
 })

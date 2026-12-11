@@ -1,8 +1,8 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeRealtime, renderWith } from '../../test/fakes'
 import { DrawStep } from './DrawStep'
-import { host, me, playingView, task, text } from './fixtures'
+import { drawing, host, me, playingView, task, text } from './fixtures'
 
 const ctx = new Proxy({}, { get: () => () => ({ data: new Uint8ClampedArray(4) }) })
 
@@ -30,4 +30,13 @@ it('sends the line still being drawn when time runs out', async () => {
   await vi.waitFor(() =>
     expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'submit', { step: 1, drawing: { ops: [{ t: 's', c: 0, w: 1, p: [10, 10, 300, 300] }] } }),
   )
+})
+
+it('the drawing to draw again can be opened large', async () => {
+  const invoke = vi.fn().mockResolvedValue({ ops: [] })
+  const v = playingView({ step: 3, kind: 'draw', task: task({ kind: 'draw', redo: true, prompt: drawing(host.id, 'd5') }) })
+  render(renderWith(<DrawStep view={v} />, { rt: fakeRealtime({ invoke }) }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Çizimi büyüt' }))
+  const dialog = screen.getByRole('dialog', { name: 'Yeniden çizilecek çizim' })
+  expect(within(dialog).getByRole('img', { name: 'Yeniden çizilecek çizim' })).toBeInTheDocument()
 })

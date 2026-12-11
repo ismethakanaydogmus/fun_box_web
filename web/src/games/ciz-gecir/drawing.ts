@@ -12,6 +12,11 @@ export const PALETTE = [
 export const WHITE = 1
 export const WIDTHS = [4, 10, 22, 44]
 
+/** What the server takes (see CizGecirDrawing): a drawing past these is refused, so the pad stops first. */
+export const MAX_OPS = 3000
+export const MAX_POINTS = 60_000
+export const MAX_BYTES = 256 * 1024
+
 /** Drops every point closer than `min` to the last one kept; the first and last points always stay. */
 export function simplify(points: number[], min = 2): number[] {
   if (points.length <= 4) return points
@@ -38,7 +43,9 @@ export function padReducer(pad: Pad, a: PadAction): Pad {
     case 'add':
       return { ops: [...pad.ops, a.op], undone: [] }
     case 'clear':
-      return isBlank(pad.ops) ? pad : { ops: [...pad.ops, { t: 'c' }], undone: [] }
+      if (isBlank(pad.ops)) return pad
+      // At the limit a clear op would be one too many: start over (it can't be undone then).
+      return pad.ops.length >= MAX_OPS ? { ops: [], undone: [] } : { ops: [...pad.ops, { t: 'c' }], undone: [] }
     case 'undo':
       return pad.ops.length ? { ops: pad.ops.slice(0, -1), undone: [...pad.undone, pad.ops[pad.ops.length - 1]] } : pad
     case 'redo':

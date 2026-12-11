@@ -12,11 +12,6 @@ export function clearAssets() {
   pending.clear()
 }
 
-/** Puts a drawing we already have (our own, just sent) in the cache. */
-export function keepAsset(id: string, drawing: Drawing) {
-  loaded.set(id, drawing)
-}
-
 /**
  * The drawing with this id, fetched from the game with GameAsset: null while loading, 'missing' if the server would
  * not give it (it asks again after a reconnect).

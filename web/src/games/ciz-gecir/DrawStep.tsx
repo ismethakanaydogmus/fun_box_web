@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef, useState } from 'react'
 import { Button } from '../../ui/Button'
+import { Sheet } from '../../ui/Sheet'
 import { useCountdown } from '../useCountdown'
 import { isBlank, padReducer, type Pad } from './drawing'
 import { DrawingView } from './DrawingView'
@@ -30,6 +31,7 @@ export function DrawStep({ view }: { view: CizView }) {
   const [tool, setTool] = useState<Tool>('pen')
   const [color, setColor] = useState(0)
   const [width, setWidth] = useState(1)
+  const [big, setBig] = useState(false)
 
   useEffect(() => {
     saveDraft(view.gameId, view.step, pad)
@@ -58,10 +60,18 @@ export function DrawStep({ view }: { view: CizView }) {
       {task.promptSkipped && <Note>Önceki adım boş kaldı</Note>}
       {prompt?.kind === 'drawing' && prompt.drawingId ? (
         <div className="flex items-center gap-3">
-          <div className="w-24 shrink-0">
+          <button type="button" aria-label="Çizimi büyüt" onClick={() => setBig(true)} className="press w-24 shrink-0 rounded-[10px]">
             <DrawingView id={prompt.drawingId} label="Yeniden çizilecek çizim" />
-          </div>
-          <p className="font-semibold">Bu çizimi kendi elinle yeniden çiz</p>
+          </button>
+          <p className="font-semibold">
+            Bu çizimi kendi elinle yeniden çiz
+            <span className="block text-sm font-normal text-ink-soft">Büyütmek için dokun.</span>
+          </p>
+          {big && (
+            <Sheet title="Yeniden çizilecek çizim" onClose={() => setBig(false)}>
+              <DrawingView id={prompt.drawingId} label="Yeniden çizilecek çizim" />
+            </Sheet>
+          )}
         </div>
       ) : (
         <h2 className="piece px-3 py-2 font-display text-lg leading-snug font-bold break-words">

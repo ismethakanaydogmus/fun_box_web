@@ -1,14 +1,12 @@
 import { useEffect, useRef, type Dispatch, type PointerEvent, type RefObject } from 'react'
 import { useToast } from '../../ui/Toast'
-import { SIZE, WHITE, pointCount, simplify, type Pad, type PadAction } from './drawing'
+import { MAX_BYTES, MAX_OPS, MAX_POINTS, SIZE, WHITE, pointCount, simplify, type Pad, type PadAction } from './drawing'
 import { drawOp, renderOps, stroke } from './render'
 import type { Tool } from './Toolbar'
 import type { Op } from './types'
 
-/** What the server takes (see CizGecirDrawing): a drawing past these is refused, so the pad stops first. */
-const MAX_OPS = 3000
-const MAX_POINTS = 60_000
-const MAX_BYTES = 256 * 1024
+/** Each snapshot is 800×800×4 bytes; three keep undo instant without holding much memory on a phone. */
+const UNDO_SNAPSHOTS = 3
 
 /** Lets the step read a stroke that is still being drawn, to send it when time runs out. */
 export type PendingStroke = RefObject<(() => Op | null) | null>
@@ -39,8 +37,10 @@ export function DrawPad({
 }) {
   const ref = useRef<HTMLCanvasElement>(null)
   const toast = useToast()
-  /** The ops on the canvas right now, so one new op is drawn on top instead of redrawing everything. */
-  const shown = useRef<Op[]>([])
+  /** The ops on the canvas right now (null before the first paint), so one new op is drawn on top instead of redrawing everything. */
+  const shown = useRef<Op[] | null>(null)
+  /** The canvas from before each of the last few ops, so undo is instant even after many fills. */
+  const befores = useRef<{ op: Op; img: ImageData }[]>([])
   const live = useRef<{ id: number; points: number[]; before: ImageData } | null>(null)
   const fingers = useRef(new Set<number>())
 
@@ -48,11 +48,25 @@ export function DrawPad({
     const ctx = ref.current?.getContext('2d', { willReadFrequently: true })
     if (!ctx) return
     const prev = shown.current
-    const appended = pad.ops.length === prev.length + 1 && prev.every((op, i) => op === pad.ops[i])
-    if (appended) drawOp(ctx, pad.ops[pad.ops.length - 1])
-    else if (pad.ops !== prev) renderOps(ctx, pad.ops)
+    if (pad.ops === prev) return
+    // The ops changed under a finger that is still drawing (undo from the toolbar): that stroke no longer fits, drop it.
+    if (live.current && !locked) live.current = null
+    const last = befores.current.at(-1)
+    const appended = prev !== null && pad.ops.length === prev.length + 1 && prev.every((op, i) => op === pad.ops[i])
+    const undone = prev !== null && pad.ops.length === prev.length - 1 && pad.ops.every((op, i) => op === prev[i])
+    if (appended) {
+      const op = pad.ops[pad.ops.length - 1]
+      befores.current = [...befores.current.slice(-(UNDO_SNAPSHOTS - 1)), { op, img: ctx.getImageData(0, 0, SIZE, SIZE) }]
+      drawOp(ctx, op)
+    } else if (undone && last?.op === prev[prev.length - 1]) {
+      ctx.putImageData(last.img, 0, 0)
+      befores.current = befores.current.slice(0, -1)
+    } else {
+      renderOps(ctx, pad.ops)
+      befores.current = []
+    }
     shown.current = pad.ops
-  }, [pad.ops])
+  }, [pad.ops, locked])
 
   const at = (e: PointerEvent) => {
     const r = ref.current!.getBoundingClientRect()
@@ -90,7 +104,8 @@ export function DrawPad({
     if (!ctx) return
     const [x, y] = at(e)
     if (tool === 'fill') {
-      const op: Op = { t: 'f', c: color, x, y }
+      // A fill starts on a pixel, and the last one is SIZE - 1.
+      const op: Op = { t: 'f', c: color, x: Math.min(x, SIZE - 1), y: Math.min(y, SIZE - 1) }
       if (fits(op)) dispatch({ type: 'add', op })
       return
     }

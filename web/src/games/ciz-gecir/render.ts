@@ -45,6 +45,9 @@ export function floodFill(img: Img, x: number, y: number, color: Rgba, tolerance
   const { data, width, height } = img
   x = Math.floor(x)
   y = Math.floor(y)
+  // The canvas takes 0..800 inclusive; the last pixel is 799.
+  if (x === width) x--
+  if (y === height) y--
   if (x < 0 || y < 0 || x >= width || y >= height) return
   const start = (y * width + x) * 4
   const target = [data[start], data[start + 1], data[start + 2], data[start + 3]]
@@ -56,6 +59,7 @@ export function floodFill(img: Img, x: number, y: number, color: Rgba, tolerance
     Math.abs(data[p + 2] - target[2]) <= tolerance &&
     Math.abs(data[p + 3] - target[3]) <= tolerance
   const filled = new Uint8Array(width * height)
+  let minX = x, maxX = x, minY = y, maxY = y
   const stack: number[] = [x, y]
   while (stack.length) {
     const sy = stack.pop()!
@@ -68,6 +72,10 @@ export function floodFill(img: Img, x: number, y: number, color: Rgba, tolerance
       const i = sy * width + sx
       if (filled[i] || !near(i * 4)) break
       filled[i] = 1
+      if (sx < minX) minX = sx
+      if (sx > maxX) maxX = sx
+      if (sy < minY) minY = sy
+      if (sy > maxY) maxY = sy
       if (sy > 0) {
         const a = !filled[i - width] && near((i - width) * 4)
         if (a && !up) stack.push(sx, sy - 1)
@@ -81,8 +89,9 @@ export function floodFill(img: Img, x: number, y: number, color: Rgba, tolerance
     }
   }
 
-  for (let py = 0; py < height; py++)
-    for (let px = 0; px < width; px++) {
+  // Grow by one pixel, looking only around what was filled.
+  for (let py = Math.max(0, minY - 1); py <= Math.min(height - 1, maxY + 1); py++)
+    for (let px = Math.max(0, minX - 1); px <= Math.min(width - 1, maxX + 1); px++) {
       const i = py * width + px
       const grow =
         filled[i] ||

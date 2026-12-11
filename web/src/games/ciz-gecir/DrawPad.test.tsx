@@ -2,25 +2,35 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { useEffect, useReducer, useRef } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ToastProvider } from '../../ui/Toast'
-import { padReducer } from './drawing'
+import { padReducer, type Pad } from './drawing'
 import { DrawPad, type PendingStroke } from './DrawPad'
+import type { Tool } from './Toolbar'
 import type { Op } from './types'
 
-const ctx = new Proxy({}, { get: () => () => ({ data: new Uint8ClampedArray(4) }) })
+let calls: string[] = []
+const ctx = new Proxy({}, { get: (_, name) => (...args: unknown[]) => (calls.push(String(name)), { data: new Uint8ClampedArray(4), args }) })
 let seen: Op[] = []
 let pending: PendingStroke = { current: null }
 
-function Harness({ locked = false }: { locked?: boolean }) {
-  const [pad, dispatch] = useReducer(padReducer, { ops: [], undone: [] })
+function Harness({ locked = false, start = { ops: [], undone: [] }, tool = 'pen' }: { locked?: boolean; start?: Pad; tool?: Tool }) {
+  const [pad, dispatch] = useReducer(padReducer, start)
   const ref = useRef<(() => Op | null) | null>(null)
   useEffect(() => {
     seen = pad.ops
     pending = ref
   })
-  return <DrawPad pad={pad} dispatch={dispatch} tool="pen" color={0} width={1} label="Çizim alanı" locked={locked} pendingRef={ref} />
+  return (
+    <>
+      <DrawPad pad={pad} dispatch={dispatch} tool={tool} color={0} width={1} label="Çizim alanı" locked={locked} pendingRef={ref} />
+      <button type="button" onClick={() => dispatch({ type: 'undo' })}>
+        Geri al
+      </button>
+    </>
+  )
 }
 
 beforeEach(() => {
+  calls = []
   vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D)
   vi.spyOn(HTMLCanvasElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 800, height: 800 } as DOMRect)
 })
@@ -63,4 +73,36 @@ it('hands over a stroke still being drawn, and draws nothing once locked', () =>
   expect(pending.current?.()).toEqual(stroke)
   line()
   expect(seen).toEqual([])
+})
+
+const one: Pad = { ops: [{ t: 's', c: 0, w: 1, p: [1, 1, 9, 9] }], undone: [] }
+
+it('a restored one-stroke drawing is drawn on white', () => {
+  render(wrap(<Harness start={one} />))
+  expect(calls).toContain('fillRect')
+})
+
+it('undo puts back the canvas from before the last op instead of drawing everything again', () => {
+  render(wrap(<Harness />))
+  line()
+  calls = []
+  fireEvent.click(screen.getByRole('button', { name: 'Geri al' }))
+  expect(seen).toEqual([])
+  expect(calls).toContain('putImageData')
+  expect(calls).not.toContain('fillRect')
+})
+
+it('undo while a finger is still drawing drops that stroke', () => {
+  render(wrap(<Harness start={one} />))
+  fireEvent.pointerDown(pad(), at(10, 10, { pointerType: 'touch' }))
+  fireEvent.pointerMove(pad(), at(50, 50, { pointerType: 'touch' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Geri al' }))
+  fireEvent.pointerUp(pad(), at(50, 50, { pointerType: 'touch' }))
+  expect(seen).toEqual([])
+})
+
+it('a bucket tap on the far edge lands inside the canvas', () => {
+  render(wrap(<Harness tool="fill" />))
+  fireEvent.pointerDown(pad(), at(800, 800))
+  expect(seen).toEqual([{ t: 'f', c: 0, x: 799, y: 799 }])
 })
