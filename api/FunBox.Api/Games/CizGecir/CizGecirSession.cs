@@ -161,7 +161,8 @@ public sealed class CizGecirSession(
         {
             if (!hasDrawing) return DrawHere;
             if (CizGecirDrawing.Validate(drawing, out var json) is { } bad) return bad;
-            var id = $"d{++_drawingSeq}";
+            // Unique across games: the web client caches drawings by id for as long as the page is open.
+            var id = $"{_gameId}-{++_drawingSeq}";
             _drawings[id] = new Drawing(userId, json);
             sub = new Submission(null, id, CizGecirDrawing.IsBlank(json));
         }

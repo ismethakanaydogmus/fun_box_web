@@ -519,4 +519,19 @@ public class CizGecirSessionTests
         Assert.NotNull(t.Session.AssetFor(watcher.Id, hostDrawing));
         Assert.NotNull(t.Session.AssetFor(watcher.Id, p2Drawing));
     }
+
+    [Fact]
+    public async Task DrawingIds_UniqueAcrossGames()
+    {
+        // The web client caches drawings by id for the whole page, across games.
+        async Task<string> FirstDrawing()
+        {
+            var t = new CizGecirTable();
+            await t.Begin();
+            await t.AllDo();
+            await t.Draw(t.Host);
+            return t.Task(t.Host).DrawingId!;
+        }
+        Assert.NotEqual(await FirstDrawing(), await FirstDrawing());
+    }
 }

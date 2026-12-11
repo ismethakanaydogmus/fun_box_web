@@ -26,3 +26,10 @@ it('the host can end an untimed step', async () => {
   await userEvent.click(screen.getByRole('button', { name: 'Turu bitir' }))
   expect(rt.invoke).toHaveBeenCalledWith('GameAction', 'endStep', { step: 0 })
 })
+
+it('once time is up there is nothing left to edit', () => {
+  const view = playingView({ remainingMs: 0, done: [me.id], task: task({ submitted: true }) })
+  render(renderWith(<WaitStep view={view} />, { rt: fakeRealtime() }))
+  expect(screen.queryByRole('button', { name: 'Düzenle' })).not.toBeInTheDocument()
+  expect(screen.getByText('Süre doldu, adım kapanıyor.')).toBeInTheDocument()
+})

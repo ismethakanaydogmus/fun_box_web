@@ -33,7 +33,11 @@ export function WaitStep({ view }: { view: CizView }) {
           </li>
         ))}
       </ul>
-      <Button onClick={() => act('edit', { step: view.step })}>Düzenle</Button>
+      {view.remainingMs === 0 ? (
+        <p className="text-center text-ink-soft">Süre doldu, adım kapanıyor.</p>
+      ) : (
+        <Button onClick={() => act('edit', { step: view.step })}>Düzenle</Button>
+      )}
     </div>
   )
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, type Dispatch, type PointerEvent } from 'react'
+import { useEffect, useRef, type Dispatch, type PointerEvent, type RefObject } from 'react'
 import { useToast } from '../../ui/Toast'
 import { SIZE, WHITE, pointCount, simplify, type Pad, type PadAction } from './drawing'
 import { drawOp, renderOps, stroke } from './render'
@@ -10,11 +10,33 @@ const MAX_OPS = 3000
 const MAX_POINTS = 60_000
 const MAX_BYTES = 256 * 1024
 
+/** Lets the step read a stroke that is still being drawn, to send it when time runs out. */
+export type PendingStroke = RefObject<(() => Op | null) | null>
+
 /**
  * The square canvas you draw on with a finger or a mouse. Strokes become ops when the finger lifts; a second finger
  * cancels the stroke (so a pinch never draws). The page never scrolls or zooms from here.
  */
-export function DrawPad({ pad, dispatch, tool, color, width, label }: { pad: Pad; dispatch: Dispatch<PadAction>; tool: Tool; color: number; width: number; label: string }) {
+export function DrawPad({
+  pad,
+  dispatch,
+  tool,
+  color,
+  width,
+  label,
+  locked = false,
+  pendingRef,
+}: {
+  pad: Pad
+  dispatch: Dispatch<PadAction>
+  tool: Tool
+  color: number
+  width: number
+  label: string
+  /** Time is up: no more drawing; a stroke in progress is frozen and left to `pendingRef`. */
+  locked?: boolean
+  pendingRef?: PendingStroke
+}) {
   const ref = useRef<HTMLCanvasElement>(null)
   const toast = useToast()
   /** The ops on the canvas right now, so one new op is drawn on top instead of redrawing everything. */
@@ -38,6 +60,14 @@ export function DrawPad({ pad, dispatch, tool, color, width, label }: { pad: Pad
     return [clamp(((e.clientX - r.left) / r.width) * SIZE), clamp(((e.clientY - r.top) / r.height) * SIZE)]
   }
 
+  const liveOp = (): Op | null => {
+    const s = live.current
+    return s ? { t: 's', c: tool === 'eraser' ? WHITE : color, w: width, p: simplify(s.points) } : null
+  }
+  useEffect(() => {
+    if (pendingRef) pendingRef.current = liveOp
+  })
+
   const fits = (op: Op) => {
     const ops = [...pad.ops, op]
     const ok = ops.length <= MAX_OPS && pointCount(ops) <= MAX_POINTS && JSON.stringify({ ops }).length <= MAX_BYTES
@@ -52,9 +82,10 @@ export function DrawPad({ pad, dispatch, tool, color, width, label }: { pad: Pad
   }
 
   const down = (e: PointerEvent<HTMLCanvasElement>) => {
+    // Only the main mouse button draws; other buttons are not tracked at all (their release may happen elsewhere).
+    if (locked || (e.button !== 0 && e.pointerType === 'mouse')) return
     fingers.current.add(e.pointerId)
     if (fingers.current.size > 1) return cancel()
-    if (e.button !== 0 && e.pointerType === 'mouse') return
     const ctx = ref.current?.getContext('2d', { willReadFrequently: true })
     if (!ctx) return
     const [x, y] = at(e)
@@ -70,11 +101,13 @@ export function DrawPad({ pad, dispatch, tool, color, width, label }: { pad: Pad
 
   const move = (e: PointerEvent<HTMLCanvasElement>) => {
     const s = live.current
-    if (!s || s.id !== e.pointerId) return
+    // Once locked, a stroke in progress stays frozen as it is: the step sends it through `pendingRef`.
+    if (!s || s.id !== e.pointerId || locked) return
     const ctx = ref.current?.getContext('2d')
     if (!ctx) return
     // Coalesced events keep fast strokes smooth on phones that batch them.
-    const events = e.nativeEvent.getCoalescedEvents?.() ?? [e.nativeEvent]
+    const coalesced = e.nativeEvent.getCoalescedEvents?.()
+    const events = coalesced?.length ? coalesced : [e.nativeEvent]
     for (const ev of events) {
       const [x, y] = at(ev as unknown as PointerEvent)
       const px = s.points[s.points.length - 2]
@@ -88,9 +121,9 @@ export function DrawPad({ pad, dispatch, tool, color, width, label }: { pad: Pad
   const up = (e: PointerEvent<HTMLCanvasElement>) => {
     fingers.current.delete(e.pointerId)
     const s = live.current
-    if (!s || s.id !== e.pointerId) return
+    if (!s || s.id !== e.pointerId || locked) return
+    const op = liveOp()!
     live.current = null
-    const op: Op = { t: 's', c: tool === 'eraser' ? WHITE : color, w: width, p: simplify(s.points) }
     const ctx = ref.current?.getContext('2d')
     // Put back the canvas from before the stroke: the effect draws the finished, smoothed stroke on it.
     if (ctx) ctx.putImageData(s.before, 0, 0)
@@ -113,6 +146,7 @@ export function DrawPad({ pad, dispatch, tool, color, width, label }: { pad: Pad
       onPointerMove={move}
       onPointerUp={up}
       onPointerCancel={lost}
+      onLostPointerCapture={lost}
       onContextMenu={(e) => e.preventDefault()}
       style={{ touchAction: 'none' }}
       className={`block aspect-square w-full cursor-crosshair select-none rounded-[10px] border-[3px] border-ink bg-white ${tool === 'fill' ? 'cursor-cell' : ''}`}

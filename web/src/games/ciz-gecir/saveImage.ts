@@ -13,8 +13,13 @@ export async function saveImage(ops: Op[], name: string) {
   if (!blob) return
   const file = new File([blob], `${name}.png`, { type: 'image/png' })
   if (navigator.canShare?.({ files: [file] })) {
-    await navigator.share({ files: [file], title: 'Çiz Geçir' }).catch(() => {})
-    return
+    try {
+      await navigator.share({ files: [file], title: 'Çiz Geçir' })
+      return
+    } catch (e) {
+      // Closing the menu is a choice; anything else (Safari refuses a share that comes too long after the tap) falls back to a download.
+      if (e instanceof DOMException && e.name === 'AbortError') return
+    }
   }
   const url = URL.createObjectURL(blob)
   const a = document.createElement('a')

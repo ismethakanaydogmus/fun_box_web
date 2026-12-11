@@ -15,7 +15,13 @@ export function loadDraft<T>(game: string, step: number): T | null {
 
 export function saveDraft(game: string, step: number, value: unknown) {
   try {
-    sessionStorage.setItem(key(game, step), JSON.stringify(value))
+    // Only the current step is worth keeping: drawings are large and the tab's storage is small.
+    const keep = key(game, step)
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const k = sessionStorage.key(i)
+      if (k?.startsWith('ciz:') && k !== keep) sessionStorage.removeItem(k)
+    }
+    sessionStorage.setItem(keep, JSON.stringify(value))
   } catch {
     // Storage full or blocked: the draft only lives on screen then.
   }

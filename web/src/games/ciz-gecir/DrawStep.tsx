@@ -4,6 +4,7 @@ import { useCountdown } from '../useCountdown'
 import { isBlank, padReducer, type Pad } from './drawing'
 import { DrawingView } from './DrawingView'
 import { DrawPad } from './DrawPad'
+import type { Op } from './types'
 import { loadDraft, saveDraft } from './draft'
 import { Note } from './Prompt'
 import { StepTimer } from './StepTimer'
@@ -34,8 +35,20 @@ export function DrawStep({ view }: { view: CizView }) {
     saveDraft(view.gameId, view.step, pad)
   }, [pad, view.gameId, view.step])
 
+  // Time is up (or the host ended the step): the pad stops taking strokes, and the one under the finger is sent too.
+  const locked = view.remainingMs !== null && left === 0
+  const pending = useRef<(() => Op | null) | null>(null)
   const blank = isBlank(pad.ops)
-  useAutoSubmit(view, left, () => (blank ? null : { drawing: { ops: pad.ops } }), submit)
+  useAutoSubmit(
+    view,
+    left,
+    () => {
+      const stroke = pending.current?.()
+      const ops = stroke ? [...pad.ops, stroke] : pad.ops
+      return isBlank(ops) ? null : { drawing: { ops } }
+    },
+    submit,
+  )
 
   const prompt = task.prompt
 
@@ -59,7 +72,7 @@ export function DrawStep({ view }: { view: CizView }) {
 
       <div ref={box} className="flex min-h-0 flex-1 items-center justify-center">
         <div style={{ width: side ?? '100%' }}>
-          <DrawPad pad={pad} dispatch={dispatch} tool={tool} color={color} width={width} label="Çizim alanı" />
+          <DrawPad pad={pad} dispatch={dispatch} tool={tool} color={color} width={width} label="Çizim alanı" locked={locked} pendingRef={pending} />
         </div>
       </div>
 
