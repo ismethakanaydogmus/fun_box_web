@@ -22,7 +22,7 @@ type JoinState = 'joining' | 'ok' | 'notFound' | 'full' | 'tooMany' | 'error'
 /** `players`: the fewest and most who can play, as each game's rules allow (the room holds up to 20). */
 const GAMES: { key: string; name: string; players: [number, number]; blurb: string; ready: boolean }[] = [
   { key: 'tabu', name: 'Tabu', players: [4, 20], blurb: 'Takımlar halinde, yasaklı kelimeleri kullanmadan anlat.', ready: true },
-  { key: 'tombala', name: 'Tombala', players: [1, 20], blurb: 'Kartını al, sayılar çekilsin, ilk çinkoyu kap.', ready: true },
+  { key: 'tombala', name: 'Tombala', players: [2, 20], blurb: 'Kartını al, sayılar çekilsin, ilk çinkoyu kap.', ready: true },
   { key: 'isim-sehir', name: 'İsim Şehir', players: [2, 20], blurb: 'Harf çekilir, kategorileri herkesten önce doldur.', ready: true },
   { key: 'kim-daha-muhtemel', name: 'Kim Daha Muhtemel', players: [3, 20], blurb: 'Soruyu oku, en çok kime uyduğunu oyla.', ready: true },
   { key: 'karisik-kelimeler', name: 'Karışık Kelimeler', players: [2, 20], blurb: 'Karışık harflerden kelimeyi ilk sen bul.', ready: true },

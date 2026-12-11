@@ -152,7 +152,7 @@ describe('Room', () => {
 
     const counts: Record<string, string> = {
       Tabu: '4–20 kişi',
-      Tombala: '1–20 kişi',
+      Tombala: '2–20 kişi',
       'İsim Şehir': '2–20 kişi',
       'Kim Daha Muhtemel': '3–20 kişi',
       'Karışık Kelimeler': '2–20 kişi',
