@@ -54,7 +54,8 @@ builder.Services.AddSingleton<RoomBroadcaster>();
 builder.Services.AddSingleton<InviteStore>();
 builder.Services.AddSingleton<IRoomEvents, SignalRRoomEvents>();
 builder.Services.AddSingleton<IUserIdProvider, SubClaimUserIdProvider>();
-builder.Services.AddSignalR();
+// Drawings in Çiz Geçir can be up to 256 KB; the default limit is 32 KB.
+builder.Services.AddSignalR(o => o.MaximumReceiveMessageSize = 512 * 1024);
 builder.Services.AddHostedService<RoomCleanupService>();
 builder.Services.AddHostedService<GameTickService>();
 

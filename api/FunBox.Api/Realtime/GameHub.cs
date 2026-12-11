@@ -105,6 +105,22 @@ public class GameHub(
         return "ok";
     }
 
+    /// <returns>The game's asset with this id, or null if there is none or this user may not have it.</returns>
+    public async Task<object?> GameAsset(string? id)
+    {
+        if (id is null || id.Length > 64 || CurrentRoom() is not { } room) return null;
+        await room.Gate.WaitAsync();
+        try
+        {
+            if (room.Session is null || room.Players.All(p => p.User.Id != Me)) return null;
+            return room.Session.AssetFor(Me, id);
+        }
+        finally
+        {
+            room.Gate.Release();
+        }
+    }
+
     /// <returns>"ok" or a Turkish error message.</returns>
     public async Task<string> EndGame()
     {

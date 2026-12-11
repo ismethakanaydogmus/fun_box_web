@@ -279,6 +279,35 @@ public class HubTests(ApiFactory api)
             await ca.Invoke<string>("StartGame"));
     }
 
+    [Fact]
+    public async Task GameAsset_AsksTheSession()
+    {
+        var (ch, ca, h, a) = await PlayingFakeGame();
+        await using var _h = ch;
+        await using var _a = ca;
+        var mine = await ca.Invoke<JsonElement?>("GameAsset", "mine");
+        Assert.Equal(a.User.Id, mine!.Value.GetProperty("owner").GetGuid());
+        Assert.Null(await ca.Invoke<JsonElement?>("GameAsset", "other"));
+    }
+
+    [Fact]
+    public async Task GameAsset_NotInRoom_Null()
+    {
+        var u = await NewUser();
+        await using var c = await HubClient.ConnectAsync(api, u.Token);
+        Assert.Null(await c.Invoke<JsonElement?>("GameAsset", "mine"));
+    }
+
+    [Fact]
+    public async Task LargeMessage_Accepted()
+    {
+        var (ch, ca, _, _) = await PlayingFakeGame();
+        await using var _h = ch;
+        await using var _a = ca;
+        var big = JsonSerializer.SerializeToElement(new { text = new string('x', 300 * 1024) });
+        Assert.Equal("ok", await ca.Invoke<string>("GameAction", "poke", big));
+    }
+
     private static readonly JsonElement Empty = JsonDocument.Parse("{}").RootElement;
 
     private async Task<(HubClient host, HubClient other, AuthResponse h, AuthResponse a)> PlayingFakeGame()
