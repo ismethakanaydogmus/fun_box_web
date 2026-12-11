@@ -145,4 +145,22 @@ describe('Room', () => {
 
     expect(rt.invoke).toHaveBeenCalledWith('SelectGame', 'son-kart')
   })
+
+  it('shows how many can play each game', async () => {
+    const rt = fakeRealtime({ room: roomView('48213907', [{ u: me, host: true }]) })
+    render(renderWith(<Room />, { rt, path: '/oda/48213907', route: '/oda/:code' }))
+
+    const counts: Record<string, string> = {
+      Tabu: '4–20 kişi',
+      Tombala: '1–20 kişi',
+      'İsim Şehir': '2–20 kişi',
+      'Kim Daha Muhtemel': '3–20 kişi',
+      'Karışık Kelimeler': '2–20 kişi',
+      'Son Kart': '2–10 kişi',
+    }
+    for (const [name, count] of Object.entries(counts)) {
+      const card = await screen.findByRole('button', { name: new RegExp(`^${name}`) })
+      expect(within(card).getByRole('img', { name: count })).toBeInTheDocument()
+    }
+  })
 })

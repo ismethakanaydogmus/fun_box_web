@@ -19,13 +19,14 @@ import { useToast } from '../ui/Toast'
 
 type JoinState = 'joining' | 'ok' | 'notFound' | 'full' | 'tooMany' | 'error'
 
-const GAMES = [
-  { key: 'tabu', name: 'Tabu', blurb: 'Takımlar halinde, yasaklı kelimeleri kullanmadan anlat.', ready: true },
-  { key: 'tombala', name: 'Tombala', blurb: 'Kartını al, sayılar çekilsin, ilk çinkoyu kap.', ready: true },
-  { key: 'isim-sehir', name: 'İsim Şehir', blurb: 'Harf çekilir, kategorileri herkesten önce doldur.', ready: true },
-  { key: 'kim-daha-muhtemel', name: 'Kim Daha Muhtemel', blurb: 'Soruyu oku, en çok kime uyduğunu oyla.', ready: true },
-  { key: 'karisik-kelimeler', name: 'Karışık Kelimeler', blurb: 'Karışık harflerden kelimeyi ilk sen bul.', ready: true },
-  { key: 'son-kart', name: 'Son Kart', blurb: 'Renk ya da sayı eşle, elini ilk sen bitir.', ready: true },
+/** `players`: the fewest and most who can play, as each game's rules allow (the room holds up to 20). */
+const GAMES: { key: string; name: string; players: [number, number]; blurb: string; ready: boolean }[] = [
+  { key: 'tabu', name: 'Tabu', players: [4, 20], blurb: 'Takımlar halinde, yasaklı kelimeleri kullanmadan anlat.', ready: true },
+  { key: 'tombala', name: 'Tombala', players: [1, 20], blurb: 'Kartını al, sayılar çekilsin, ilk çinkoyu kap.', ready: true },
+  { key: 'isim-sehir', name: 'İsim Şehir', players: [2, 20], blurb: 'Harf çekilir, kategorileri herkesten önce doldur.', ready: true },
+  { key: 'kim-daha-muhtemel', name: 'Kim Daha Muhtemel', players: [3, 20], blurb: 'Soruyu oku, en çok kime uyduğunu oyla.', ready: true },
+  { key: 'karisik-kelimeler', name: 'Karışık Kelimeler', players: [2, 20], blurb: 'Karışık harflerden kelimeyi ilk sen bul.', ready: true },
+  { key: 'son-kart', name: 'Son Kart', players: [2, 10], blurb: 'Renk ya da sayı eşle, elini ilk sen bitir.', ready: true },
 ]
 
 /** The game screen for the room's selected game; each game owns everything it shows. */
@@ -36,6 +37,24 @@ const GAME_SCREENS: Record<string, (room: RoomView) => ReactNode> = {
   'kim-daha-muhtemel': (room) => <Muhtemel room={room} />,
   'karisik-kelimeler': (room) => <Karisik room={room} />,
   'son-kart': (room) => <SonKart room={room} />,
+}
+
+/** "2–10" with a person icon, in the game card's top right corner. */
+function PlayerCount({ range: [min, max] }: { range: [number, number] }) {
+  const text = min === max ? `${min}` : `${min}–${max}`
+  return (
+    <span
+      role="img"
+      aria-label={`${text} kişi`}
+      className="absolute top-2 right-2 flex items-center gap-0.5 rounded-full border-2 border-current px-1.5 py-px text-xs font-bold tabular-nums"
+    >
+      <svg aria-hidden viewBox="0 0 16 16" className="size-3.5 fill-current">
+        <circle cx="8" cy="4.5" r="3" />
+        <path d="M2.5 15c0-3.3 2.5-5.5 5.5-5.5s5.5 2.2 5.5 5.5Z" />
+      </svg>
+      {text}
+    </span>
+  )
 }
 
 function Ticket({ code }: { code: string }) {
@@ -188,10 +207,11 @@ export default function Room() {
               key={g.key}
               disabled={!me?.isHost}
               onClick={() => selectGame(g.key)}
-              className={`piece flex flex-col gap-1 p-4 text-left ${view?.selectedGame === g.key ? 'bg-felt text-card' : ''}`}
+              className={`piece relative flex flex-col gap-1 p-4 text-left ${view?.selectedGame === g.key ? 'bg-felt text-card' : ''}`}
             >
-              <span className="font-display text-xl font-bold">{g.name}</span>
+              <span className="pr-14 font-display text-xl font-bold">{g.name}</span>
               <span className="text-xs">{g.blurb}</span>
+              <PlayerCount range={g.players} />
               {!g.ready && <span className="mt-2 self-start rounded-full border-2 border-current px-2 text-xs font-semibold">Yakında</span>}
             </button>
           ))}
