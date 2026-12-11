@@ -50,6 +50,7 @@ Bu oyun eski bir kâğıt-kalem oyunu olan "Telephone Pictionary"nin dijital hâ
 | Süresiz | — | — | — |
 
 - Süresiz modda tur, herkes "Bitti" deyince geçer. Oda sahibinde ayrıca "Turu bitir" düğmesi bulunur; kimseyi sonsuza kadar beklemesin diye.
+- "Turu bitir" süreyi o ana çeker *(benim kararım)*. Sonrası, süresi dolan bir adımla aynıdır: tarayıcılar eldekini kendiliğinden gönderir, sunucu 3 saniye bekler. Yarım çizim kaybolmaz.
 
 **Tur sayısı**, iki seçenek:
 - **Tam (varsayılan):** oyuncu sayısı kadar adım. Herkes her zincirde bir kez çalışır.
@@ -74,6 +75,7 @@ Bu oyun eski bir kâğıt-kalem oyunu olan "Telephone Pictionary"nin dijital hâ
   - Tek numaralı adımlar çizim, 2 ve sonraki çift numaralı adımlar tanımlamadır.
   - Zincir çizimle bitebilir; bu sorun değildir.
 - **Boş adım:** Süre dolduğunda hiçbir şey yazılmamışsa ya da çizilmemişse adım boş kaydedilir. Sonraki oyuncu, o albümün **en son boş olmayan** adımını görür ve üstünde "Önceki adım boş kaldı" notu bulunur.
+- **Adım türü sabittir** *(benim kararım)*. Boş adım yüzünden bir çizere çizim gelirse "Bu çizimi kendi elinle yeniden çiz" notu çıkar. Bir tanımlayıcıya cümle gelirse "Bu cümleyi kendi sözlerinle yeniden yaz" notu çıkar. Sana gösterilen çizim, kaç adım geriden gelirse gelsin, "o anki adımda sana gelen çizim" sayılır ve alınabilir.
 - **İlk cümle boşsa:** Adım 0'da yazmayan oyuncunun yerine öneri havuzundan rastgele bir cümle konur. Böylece hiçbir albüm boş başlamaz. Albümde bu adım "(öneri)" etiketiyle gösterilir.
 
 ## 5. Bir adımın akışı
@@ -81,6 +83,7 @@ Bu oyun eski bir kâğıt-kalem oyunu olan "Telephone Pictionary"nin dijital hâ
 - Herkes aynı anda çalışır.
 - Yazarken ya da tanımlarken en çok 80 karakter girilir. Baştaki ve sondaki boşluklar silinir, art arda boşluklar teke iner.
 - **Bitti:** İşi gönderir. Süre bitene kadar **Düzenle** ile geri açılabilir.
+- **Düzenle** sunucuya bildirilir *(benim kararım)*. Oyuncu "hazır" sayılmaz; böylece adım, o düzenlerken erken bitmez. Son gönderdiği iş yedek olarak kalır.
 - **Erken bitiş:** Herkes bitirmişse adım hemen biter. "Herkes" şu oyunculardır: odada olan ve bağlı olan oyuncular. Bağlantısı kopmuş olan sayılmaz, ama geri gelirse işini yetiştirebilir.
 - **Süre dolarken:**
   - Tarayıcı, süre sıfıra inince eldekini kendiliğinden gönderir.
@@ -170,8 +173,9 @@ Bu oyun eski bir kâğıt-kalem oyunu olan "Telephone Pictionary"nin dijital hâ
 ## 10. Bağlantı ve ayrılma
 
 - **Bağlantısı kopan:** Oyuncu olarak kalır. Adımı süre dolunca son gönderdiğiyle ya da boş kapanır. Geri gelince kaldığı yerden devam eder.
-- **Odadan çıkan:** Kalan adımları anında boş sayılır; beklenmez. Albümü yine gösterilir.
-- **Bağlı oyuncu 2'nin altına düşerse:** Kalan adımlar boş geçilir ve oyun hemen albüm gösterimine geçer.
+- **Odadan çıkan:** Adımları beklenmez; o odada yokken gelen adımları boş sayılır. Albümü yine gösterilir. Bu, odanın 2 dakikalık yer tutma süresi dolan kopuk oyuncu için de geçerlidir. Yer tutma süresi değişmez; ortak koda dokunulmaz.
+- **Geri dönen** *(benim kararım)*: Oyuncu kullanıcı kimliğiyle tanınır. Oyun sürerken odaya geri gelirse yine oyuncudur ve o anki adımdan devam eder. Kaçırdığı boş adımlar boş kalır.
+- **Odada kalan oyuncu 2'nin altına düşerse** *(benim kararım)*: Kalan adımlar boş geçilir ve oyun hemen albüm gösterimine geçer. "Odada kalan" şu demektir: odadan çıkmamış, yer tutma süresi dolmamış. Kısa bağlantı kopmaları bunu tetiklemez.
 - **Süresiz modda bağlantısı kopan:** Oda sahibi "Turu bitir" ile ilerletir.
 
 ## 11. Ekranlar
