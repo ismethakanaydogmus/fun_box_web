@@ -10,33 +10,9 @@ interface Img {
 
 const rgba = (hex: string): Rgba => [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16), parseInt(hex.slice(5, 7), 16), 255]
 
-/**
- * Draws `ops` from scratch on an 800×800 context. With `progress` below 1 only that share of the points is drawn
- * (a stroke can stop halfway), which is how the album replays a drawing.
- */
+/** Draws `ops` from scratch on an 800×800 context; with `progress` below 1, only that share of it. */
 export function renderOps(ctx: CanvasRenderingContext2D, ops: Op[], progress = 1) {
-  ctx.globalCompositeOperation = 'source-over'
-  ctx.fillStyle = '#ffffff'
-  ctx.fillRect(0, 0, SIZE, SIZE)
-  const total = ops.reduce((n, op) => n + (op.t === 's' ? op.p.length / 2 : 1), 0)
-  let budget = progress >= 1 ? Infinity : Math.floor(total * progress)
-  for (const op of ops) {
-    if (budget <= 0) return
-    if (op.t === 'c') {
-      ctx.fillStyle = '#ffffff'
-      ctx.fillRect(0, 0, SIZE, SIZE)
-      budget--
-    } else if (op.t === 'f') {
-      const img = ctx.getImageData(0, 0, SIZE, SIZE)
-      floodFill(img, op.x, op.y, rgba(PALETTE[op.c]))
-      ctx.putImageData(img, 0, 0)
-      budget--
-    } else {
-      const points = Math.min(op.p.length / 2, budget)
-      stroke(ctx, op.c, op.w, op.p.slice(0, points * 2))
-      budget -= points
-    }
-  }
+  replayer(ctx, ops)(progress)
 }
 
 /** One stroke; a single point is a dot. */
@@ -116,4 +92,40 @@ export function floodFill(img: Img, x: number, y: number, color: Rgba, tolerance
         (py < height - 1 && filled[i + width] === 1)
       if (grow) data.set(color, i * 4)
     }
+}
+
+const cost = (op: Op) => (op.t === 's' ? op.p.length / 2 : 1)
+
+/**
+ * Plays a drawing back on `ctx` in the order it was drawn: call the result with a progress from 0 to 1, as often as
+ * you like. Finished ops are drawn once; only the stroke in progress is drawn again each time.
+ */
+export function replayer(ctx: CanvasRenderingContext2D, ops: Op[]) {
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, SIZE, SIZE)
+  const total = ops.reduce((n, op) => n + cost(op), 0)
+  let next = 0
+  let spent = 0
+  return (progress: number) => {
+    const budget = progress >= 1 ? Infinity : Math.floor(total * progress)
+    while (next < ops.length && spent + cost(ops[next]) <= budget) {
+      drawOp(ctx, ops[next])
+      spent += cost(ops[next])
+      next++
+    }
+    const op = ops[next]
+    if (op?.t === 's' && budget > spent) stroke(ctx, op.c, op.w, op.p.slice(0, (budget - spent) * 2))
+  }
+}
+
+/** Draws one op on top of what is already there. */
+export function drawOp(ctx: CanvasRenderingContext2D, op: Op) {
+  if (op.t === 'c') {
+    ctx.fillStyle = '#ffffff'
+    ctx.fillRect(0, 0, SIZE, SIZE)
+  } else if (op.t === 'f') {
+    const img = ctx.getImageData(0, 0, SIZE, SIZE)
+    floodFill(img, op.x, op.y, rgba(PALETTE[op.c]))
+    ctx.putImageData(img, 0, 0)
+  } else stroke(ctx, op.c, op.w, op.p)
 }

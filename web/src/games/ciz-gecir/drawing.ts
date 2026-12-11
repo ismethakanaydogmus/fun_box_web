@@ -54,3 +54,6 @@ export function isBlank(ops: Op[]) {
 export function pointCount(ops: Op[]) {
   return ops.reduce((n, op) => n + (op.t === 's' ? op.p.length / 2 : 0), 0)
 }
+
+/** The reader asked their system for less motion. */
+export const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false
