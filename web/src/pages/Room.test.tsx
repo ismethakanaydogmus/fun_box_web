@@ -158,6 +158,7 @@ describe('Room', () => {
       'Karışık Kelimeler': '2–20 kişi',
       'Son Kart': '2–10 kişi',
       'Çiz Geçir': '3–20 kişi',
+      'Ben Kimim': '2–8 kişi',
     }
     for (const [name, count] of Object.entries(counts)) {
       const card = await screen.findByRole('button', { name: new RegExp(`^${name}`) })

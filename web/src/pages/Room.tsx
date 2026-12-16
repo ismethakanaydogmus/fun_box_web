@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { BenKimim } from '../games/ben-kimim/BenKimim'
 import { CizGecir } from '../games/ciz-gecir/CizGecir'
 import { IsimSehir } from '../games/isim-sehir/IsimSehir'
 import { Karisik } from '../games/karisik-kelimeler/Karisik'
@@ -29,6 +30,7 @@ const GAMES: { key: string; name: string; players: [number, number]; blurb: stri
   { key: 'karisik-kelimeler', name: 'Karışık Kelimeler', players: [2, 20], blurb: 'Karışık harflerden kelimeyi ilk sen bul.', ready: true },
   { key: 'son-kart', name: 'Son Kart', players: [2, 10], blurb: 'Renk ya da sayı eşle, elini ilk sen bitir.', ready: true },
   { key: 'ciz-gecir', name: 'Çiz Geçir', players: [3, 20], blurb: 'Yaz, çiz, tahmin et; zincirin sonunda ne çıktığına gül.', ready: true },
+  { key: 'ben-kimim', name: 'Ben Kimim', players: [2, 8], blurb: 'Herkes kafandakini görüyor, bir tek sen bilmiyorsun. Sor, ele, bul.', ready: true },
 ]
 
 /** The game screen for the room's selected game; each game owns everything it shows. */
@@ -40,6 +42,7 @@ const GAME_SCREENS: Record<string, (room: RoomView) => ReactNode> = {
   'karisik-kelimeler': (room) => <Karisik room={room} />,
   'son-kart': (room) => <SonKart room={room} />,
   'ciz-gecir': (room) => <CizGecir room={room} />,
+  'ben-kimim': (room) => <BenKimim room={room} />,
 }
 
 /** "2–10" with a person icon, in the game card's top right corner. */
