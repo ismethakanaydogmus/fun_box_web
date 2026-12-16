@@ -39,6 +39,7 @@ Tür, iki bilinen oyunun karışımıdır: önündeki tahtadan kişi eleme ("Gue
 - **El sayısı:** 3, 5, 7, 9, 11, 13. *(kullanıcı)* Varsayılan 5 *(benim kararım)*.
 - **Kimler oynar:** 8 ya da daha az bağlı kişi varsa hepsi oyuncudur. Sonradan gelen izleyicidir.
 - Odada 8'den fazla bağlı kişi varsa oda sahibi en fazla 8 oyuncu seçer. Diğerleri izleyicidir. Seçim, Son Kart'taki gibi kişilere dokunarak yapılır; kod ayrı yazılır.
+- **Sohbet:** Açık ya da kapalı. *(kullanıcı)* Varsayılan açık *(benim kararım)*.
 - Ayarlar son seçilenle hatırlanır (oda belleği, diğer oyunlardaki gibi).
 - Kural satırı: "Sıran gelince kafandaki kişiyle ilgili ortamdakilere sesli bir evet/hayır sorusu sor. Cevaba göre tahtandan kişileri indir. Emin olunca tahmin et; yanlışsa bu elden elenirsin."
 - Başlatmak için en az 2 oyuncu gerekir.
@@ -70,15 +71,26 @@ Her oyuncu başta oyuncu sayısı − 1 kişiyi görüp eleyebilir. Geriye 22–
 1. Ortamdakilere sesli bir soru sorarsın, ya da sohbete yazarsın.
 2. Cevabı alırsın.
 3. İki düğmeden birine basarsın:
-   - **Atla:** Sıra bir sonraki oyuncuya geçer. Bu sıra "bir soru" sayılır. Sonra kartlarını indirmeye devam edebilirsin.
+   - **Atla:** Sıra bir sonraki oyuncuya geçer. Sonra kartlarını indirmeye devam edebilirsin.
    - **Tahmin et:** Tahtadan bir kişi seçersin. Soru sormadan da tahmin edebilirsin; o elde önceki turlarında öğrendiklerine dayanabilirsin.
-   - Aynı sırada önce sorup sonra tahmin edersen o soru sayılmaz *(benim kararım)*. Uygulama sesli sorulan soruyu bilemez; sayaç yalnızca Atla'ları sayar.
+
+**Soru sayısı = sıranın sana kaç kez geldiği.** *(kullanıcı)*
+- Her sıra, Atla'ya bassan da, süre dolsa da, o sırada tahmin etsen de bir soru sayılır.
+- Uygulama sesli soruyu bilemez; böylece adil olur. Soruyu sorup cevaba kesin eminsen aynı sırada tahmin edersin, emin değilsen sonraki sıranı beklersin.
 
 **Tahmin:**
 - Tahmin et'e basınca tahta seçim moduna geçer. Bir kişiye dokununca onay penceresi açılır: büyük avatar, adı ve "Zeynep olduğunu tahmin ediyorsun. Yanlışsa bu elden elenirsin." Altında Tahmin et / Vazgeç.
-- **Doğru:** Oyuncu "buldu" olur, puan alır, sıra geçer.
-- **Yanlış:** Oyuncu bu elden elenir ve bu elden 0 puan alır *(kullanıcı)*. Sıra geçer.
-- Her iki durumda da oyuncu kendi kişisini hemen görür. Bu bir şey sızdırmaz: diğerleri onu zaten görüyor.
+- **Gerilim anı** *(kullanıcı)*. Onaydan sonra sonuç hemen açılmaz:
+  - Herkesin ekranında 3 saniyelik bir an olur *(süre benim kararım)*: tahmin eden, oynayanlar ve izleyenler.
+  - Ekranda tahmin edenin adı ve seçtiği kişi büyük görünür: "Mert tahmin ediyor: Zeynep…"
+  - Sonuç gelene kadar bu kart ekranda titrer. Telefonlar da kısa aralıklarla titreşir.
+  - Hareket azaltmayı seçenlerde titreme yerine sakin bir nabız atışı olur.
+  - **Ses efekti yalnızca tahmin edende çalar** *(kullanıcı)*: sonuca doğru yükselen bir gerilim sesi, ardından doğruysa kısa bir zafer, yanlışsa düşen bir ses. Sesler tarayıcıda üretilir, ses dosyası ve lisans gerekmez. Tahmin eden onaya dokunduğu için tarayıcı sesi çalmaya izin verir.
+  - Sunucu sonucu bu 3 saniye bitene kadar kimseye göndermez. Ağ trafiğinden önceden öğrenilemez.
+  - Bu sırada sıra ilerlemez. Kart indirmek ve sohbet sürer.
+- **Doğru:** Oyuncu "buldu" olur ve puan alır. Herkeste kısa bir kutlama görünür: "Doğru! Mert, Zeynep'miş. +9". Sonra sıra geçer.
+- **Yanlış:** Oyuncu bu elden elenir ve bu elden 0 puan alır *(kullanıcı)*. Herkeste "Yanlış! Mert elendi" görünür. Sonra sıra geçer.
+- Her iki durumda da oyuncu kendi kişisini sonuçla birlikte görür. Bu bir şey sızdırmaz: diğerleri onu zaten görüyor.
 
 **Kart indirme:**
 - Kendi tahtanda bir kişiye dokununca indirilir. Tekrar dokununca kalkar. *(benim kararım, kullanıcı onayladı)*
@@ -90,7 +102,7 @@ Her oyuncu başta oyuncu sayısı − 1 kişiyi görüp eleyebilir. Geriye 22–
 - Diğer oyunculara indirilenler gösterilmez.
 
 **Sıra süresi: 150 saniye.** *(kullanıcı)*
-- Dolunca sıra kendiliğinden geçer. Soru sayılmaz *(benim kararım)*: o oyuncu muhtemelen soru soramadı.
+- Dolunca sıra kendiliğinden geçer. Soru sorulmuş sayılır *(kullanıcı)*: oyuncu hakkını kaybetmiştir.
 - Sıra yalnızca hâlâ oynayan oyuncular arasında döner. Bulan, elenen ve ayrılan atlanır.
 
 **Elin sonu:** Her oyuncu ya bulmuş ya elenmiş ya da ayrılmışsa el biter.
@@ -100,7 +112,8 @@ Her oyuncu başta oyuncu sayısı − 1 kişiyi görüp eleyebilir. Geriye 22–
 ## 6. Puanlama *(kullanıcı onayladı)*
 
 Her elde:
-- **Doğru tahmin:** 10 − sorduğun soru sayısı. En az 4.
+- **Doğru tahmin:** 10 − soru sayısı (sıranın sana kaç kez geldiği, tahmin ettiğin sıra dahil). En az 4.
+- Örnek: ilk sıranda soru sorup tahmin edersen 1 soru sayılır: 10 − 1 = 9. İlk bulansan +2 ile 11.
 - **Elde ilk bulan:** +2.
 - **Yanlış tahmin:** 0. Bu elde oyun biter.
 
@@ -108,6 +121,7 @@ Oyunun sonunda toplam puanı en yüksek olan kazanır. Eşitler aynı sırayı p
 
 ## 7. Sohbet
 
+- Oda sahibi kurulumda kapattıysa sohbet hiç görünmez.
 - Odadaki herkes yazabilir: oyuncular, bulanlar, elenenler ve izleyiciler. *(benim kararım)*
 - Bir mesaj en fazla 120 karakter olur. Saniyede en fazla bir mesaj gönderilebilir.
 - Son 50 mesaj saklanır. Sohbet bütün oyun boyunca sürer.
@@ -180,7 +194,15 @@ Oyunun sonunda toplam puanı en yüksek olan kazanır. Eşitler aynı sırayı p
 Telefon dikey, yukarıdan aşağı.
 
 **Oyun**
-- Üstte "El 2/5" ve sıra kimdeyse onun adı. Sıra sendeyse "Sıra sende" ve 150 saniyelik süre.
+- **Sıra çubuğu** *(kullanıcı: sıra kimdeyse belirgin olmalı, ama tahtayı ve ekranı kapatmamalı)*:
+  - Ekranın en üstünde kendi yeri olan sabit bir çubuktur, hiçbir şeyin üstüne binmez.
+  - Sıradaki oyuncunun avatarı ve adı büyük yazılır: "Sıra: Mert". Yanında 150 saniyelik süre halkası ve "El 2/5" durur.
+  - Son 20 saniyede süre kırmızıya döner.
+- **Sıra sana gelince:**
+  - Çubuk yeşile döner, "Sıra sende!" yazar ve bir kez kısa bir nabız atar.
+  - Telefon titrer.
+  - Alt çubukta Atla ve Tahmin et belirir.
+  - Sekme arka plandaysa sekme başlığı "Sıra sende!" olur.
 - **Kafalar şeridi:**
   - Diğer oyuncuların kafasındaki kişiler, oyuncunun adıyla.
   - Senin yerinde "?" durur.
@@ -193,7 +215,8 @@ Telefon dikey, yukarıdan aşağı.
   - Sıra sendeyse Atla ve Tahmin et.
   - Değilse "Sıra Mert'te. Sorusunu cevaplayın."
   - Bulduysan ya da elendiysen bunun yazısı.
-- Sohbet düğmesi, okunmamış sayısıyla.
+- Sohbet açıksa sohbet düğmesi, okunmamış sayısıyla.
+- **Tahmin gerilimi:** 5. bölümdeki gibi. Herkesin ekranında ortada açılan bir katmandır ve 3 saniye sonra kendiliğinden kapanır.
 
 **El sonu** ve **Bitiş:** 8. bölümdeki gibi.
 
