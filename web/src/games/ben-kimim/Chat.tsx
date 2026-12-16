@@ -41,7 +41,7 @@ export function Chat({ chat, players, meId }: { chat: BkChat[] | null; players: 
           mark()
           setOpen(true)
         }}
-        className="piece press fixed right-3 bottom-[calc(max(1rem,env(safe-area-inset-bottom))+4.25rem)] z-20 grid size-12 place-items-center rounded-full bg-card"
+        className="piece press relative grid size-12 shrink-0 place-items-center rounded-full bg-card"
       >
         <svg viewBox="0 0 24 24" className="size-6" aria-hidden fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round">
           <path d="M4 5h16v11H9l-5 4z" />

@@ -40,13 +40,15 @@ export function Suspense({ view, meId }: { view: BkView; meId?: string }) {
 
   return (
     <div role="alertdialog" aria-label="Tahmin" className="fixed inset-0 z-40 grid place-items-center bg-ink/55 px-6">
-      <div className="flex flex-col items-center gap-4">
-        <p role="status" className="text-center font-display text-2xl leading-tight font-black text-card">
+      <div
+        ref={card}
+        data-card
+        className="flex max-w-xs flex-col items-center gap-3 rounded-2xl border-2 border-ink bg-card p-4 shadow-[0_6px_0_var(--color-ink)]"
+      >
+        <p role="status" className="text-center font-display text-2xl leading-tight font-black text-balance">
           {text}
         </p>
-        <div ref={card} className="rounded-2xl bg-card p-3 shadow-[0_6px_0_var(--color-ink)]">
-          <Portrait id={guess.avatar} size={160} />
-        </div>
+        <Portrait id={guess.avatar} size={160} />
       </div>
     </div>
   )

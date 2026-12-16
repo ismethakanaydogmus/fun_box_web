@@ -71,3 +71,16 @@ it('a hidden tab shows my turn in its title', async () => {
   expect(document.title).toBe('Fun Box')
   delete (document as { hidden?: unknown }).hidden
 })
+
+it("names the person on each other player's head", async () => {
+  await show()
+  const heads = within(screen.getByRole('list', { name: 'Kafalar' }))
+  expect(within(heads.getByRole('listitem', { name: 'ayse' })).getByText('Zeynep')).toBeInTheDocument()
+  expect(within(heads.getByRole('listitem', { name: 'ali' })).getByText('Mehmet')).toBeInTheDocument()
+})
+
+it('the chat button sits in the heads row, not over the board', async () => {
+  render(renderWith(<BkTable view={playingView()} chat={<button type="button">Sohbet</button>} />, { rt: fakeRealtime() }))
+  const row = (await screen.findByRole('list', { name: 'Kafalar' })).parentElement!
+  expect(within(row).getByRole('button', { name: 'Sohbet' })).toBeInTheDocument()
+})

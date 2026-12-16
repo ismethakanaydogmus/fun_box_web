@@ -52,3 +52,9 @@ it('nothing without a guess', () => {
   expect(container).toBeEmptyDOMElement()
   expect(vibrate).not.toHaveBeenCalled()
 })
+
+it('the words sit on the card with the face', () => {
+  render(<Suspense view={suspenseView()} meId={me.id} />)
+  const card = screen.getByText('Mustafa', { selector: 'span' }).closest('[data-card]')
+  expect(card).toContainElement(screen.getByText('ayse tahmin ediyor: Mustafa…'))
+})

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useAuth } from '../../lib/auth'
 import { useGameAction } from '../useGameAction'
 import { ActionBar } from './ActionBar'
@@ -12,8 +12,11 @@ import type { BkView } from './types'
 import { useFlips } from './useFlips'
 import { useTurnTitle } from './useTurnTitle'
 
-/** A hand in play: the turn strip on top, everyone's heads, my board and what I can do now at the bottom. */
-export function BkTable({ view }: { view: BkView }) {
+/**
+ * A hand in play: the turn strip on top, everyone's heads (with the chat button at the row's end),
+ * my board and what I can do now at the bottom.
+ */
+export function BkTable({ view, chat }: { view: BkView; chat?: ReactNode }) {
   const { user } = useAuth()
   const act = useGameAction()
   const meId = user?.id
@@ -57,7 +60,10 @@ export function BkTable({ view }: { view: BkView }) {
   return (
     <div className="flex flex-col gap-2 pb-24">
       <TurnBar view={view} meId={meId} />
-      <Heads seats={view.seats} turnUser={view.turnUser} meId={meId} />
+      <div className="flex items-center gap-2">
+        <Heads seats={view.seats} turnUser={view.turnUser} meId={meId} />
+        {chat}
+      </div>
       {mySeat && (
         <Board
           board={view.board}

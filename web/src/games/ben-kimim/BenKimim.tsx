@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { useAuth } from '../../lib/auth'
 import type { RoomView } from '../../lib/types'
 import { useWakeLock } from '../useWakeLock'
@@ -16,25 +17,29 @@ export function BenKimim({ room }: { room: RoomView }) {
   useWakeLock(true)
   const view = room.game as BkView | null
   if (!view) return null
+  const chat = <Chat chat={view.chat} players={room.players.map((p) => p.user)} meId={user?.id} />
   return (
     <>
-      {screenFor(view)}
+      {screenFor(view, chat)}
       <Suspense view={view} meId={user?.id} />
       <ResultFlash view={view} meId={user?.id} />
-      {view.stage !== 'setup' && <Chat chat={view.chat} players={room.players.map((p) => p.user)} meId={user?.id} />}
     </>
   )
 }
 
-function screenFor(view: BkView) {
+/** The chat button goes in the heads row while a hand is on, and above the screen between hands. */
+function screenFor(view: BkView, chat: ReactNode) {
   switch (view.stage) {
     case 'setup':
       return <BkSetup view={view} />
     case 'playing':
-      return <BkTable view={view} />
-    case 'handOver':
-      return <BkHandOver view={view} />
+      return <BkTable view={view} chat={chat} />
     default:
-      return <BkFinished view={view} />
+      return (
+        <div className="flex flex-col gap-2">
+          {view.chat && <div className="flex justify-end">{chat}</div>}
+          {view.stage === 'handOver' ? <BkHandOver view={view} /> : <BkFinished view={view} />}
+        </div>
+      )
   }
 }

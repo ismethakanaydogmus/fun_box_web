@@ -1,3 +1,4 @@
+import { avatarName } from './avatars'
 import { Portrait } from './Portrait'
 import type { BkSeat, BkStatus } from './types'
 
@@ -11,7 +12,7 @@ const MARK: Record<BkStatus, { label: string; sign: string; tone: string } | nul
 /** Who is on everyone's head, by player; mine is a question mark. The player on turn is ringed. */
 export function Heads({ seats, turnUser, meId }: { seats: BkSeat[]; turnUser: string | null; meId?: string }) {
   return (
-    <ul aria-label="Kafalar" className="-mx-1 flex gap-3 overflow-x-auto px-1 py-2">
+    <ul aria-label="Kafalar" className="flex min-w-0 flex-1 gap-3 overflow-x-auto py-2 pl-1">
       {seats.map((s) => {
         const mine = s.user.id === meId
         const mark = MARK[s.status]
@@ -25,6 +26,7 @@ export function Heads({ seats, turnUser, meId }: { seats: BkSeat[]; turnUser: st
             }`}
           >
             <Portrait id={s.avatar} hidden={s.avatar === null} size={56} label={name} />
+            {s.avatar && !mine && <span className="block w-14 truncate text-center text-[0.7rem] leading-tight text-ink-soft">{avatarName(s.avatar)}</span>}
             {mark && (
               <span
                 aria-hidden
