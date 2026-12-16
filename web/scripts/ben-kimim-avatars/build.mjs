@@ -1,5 +1,5 @@
 // Builds the Ben Kimim portraits and both catalogs from parts.mjs and catalog.mjs.
-//   node web/scripts/ben-kimim-avatars/build.mjs [sheet.html]
+//   node web/scripts/ben-kimim-avatars/build.mjs [--review sheet.html]
 // Writes web/src/games/ben-kimim/avatars/{b01..b64.svg, catalog.json} and api/.../BenKimim/BenKimimCatalog.g.cs.
 // With a path, also writes a review page with every portrait at phone size and large.
 import { mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
@@ -24,7 +24,7 @@ writeFileSync(join(out, 'catalog.json'), JSON.stringify(PEOPLE, null, 2) + '\n')
 const cs = (v) => (v === null ? 'null' : typeof v === 'string' ? `"${v}"` : String(v))
 const csRows = PEOPLE.map(
   (p) =>
-    `        new(${[p.id, p.name, p.gender, p.age, p.hair, p.hairColor, p.glasses, p.hat, p.beard, p.mustache, p.earrings, p.skin, p.shirt].map(cs).join(', ')}),`,
+    `        new(${[p.id, p.name, p.gender, p.hair, p.hairColor, p.glasses, p.hat, p.earrings, p.facialHair, p.shirt, p.scarf, p.stripes, p.tie, p.skin].map(cs).join(', ')}),`,
 )
 writeFileSync(
   join(api, 'BenKimimCatalog.g.cs'),
@@ -34,10 +34,10 @@ writeFileSync(
 namespace FunBox.Api.Games.BenKimim;
 
 /// <summary>One Ben Kimim person and every trait a player can ask about.</summary>
-public sealed record BkAvatar(string Id, string Name, string Gender, string Age, string Hair, string? HairColor,
-    bool Glasses, bool Hat, bool Beard, bool Mustache, bool Earrings, int Skin, string Shirt)
+public sealed record BkAvatar(string Id, string Name, string Gender, string Hair, string HairColor, bool Glasses,
+    bool Hat, bool Earrings, string? FacialHair, string Shirt, bool Scarf, bool Stripes, bool Tie, int Skin)
 {
-    public bool FacialHair => Beard || Mustache;
+    public bool HasFacialHair => FacialHair is not null;
 }
 
 public static partial class BenKimimAvatars
@@ -50,37 +50,55 @@ ${csRows.join('\n')}
 `.replace(/\n/g, '\r\n'),
 )
 
-const sheet = process.argv[2]
+const at = process.argv.indexOf('--review')
+const sheet = at > 0 ? process.argv[at + 1] : undefined
 if (sheet) {
   const traits = (p) =>
     [
       p.gender === 'k' ? 'kadın' : 'erkek',
-      p.age === 'yasli' ? 'yaşlı' : 'genç',
       p.hair,
-      p.hairColor ?? '',
+      p.hairColor,
+      `${p.shirt} tişört`,
       p.glasses && 'gözlük',
       p.hat && 'şapka',
-      p.beard && 'sakal',
-      p.mustache && 'bıyık',
       p.earrings && 'küpe',
+      p.facialHair,
+      p.scarf && 'atkı',
+      p.stripes && 'çizgili',
+      p.tie && 'kravat',
     ]
       .filter(Boolean)
       .join(', ')
   const tags = (p) =>
-    [p.gender, p.age, p.hair, p.hairColor ?? 'renksiz', p.glasses && 'gozluk', p.hat && 'sapka', (p.beard || p.mustache) && 'sakal', p.earrings && 'kupe']
+    [
+      p.gender,
+      p.hair,
+      p.hairColor,
+      `t-${p.shirt}`,
+      p.glasses && 'gozluk',
+      p.hat && 'sapka',
+      p.earrings && 'kupe',
+      p.facialHair && 'sakalbiyik',
+      p.scarf && 'atki',
+      p.stripes && 'cizgili',
+      p.tie && 'kravat',
+      p.scarf && p.stripes && p.tie && 'uclu',
+    ]
       .filter(Boolean)
       .join(' ')
   const cell = (p, i, size) =>
     `<figure data-t="${tags(p)}" style="width:${size}px"><div class="pic" style="height:${Math.round((size * 7) / 6)}px">${svgs[i]}</div><figcaption><b>${p.name}</b>${size > 100 ? `<small>${p.id}: ${traits(p)}</small>` : ''}</figcaption></figure>`
   const filters = [
-    ['', 'Hepsi'], ['k', 'Kadınlar'], ['e', 'Erkekler'], ['yasli', 'Yaşlılar'], ['gozluk', 'Gözlüklüler'], ['sapka', 'Şapkalılar'],
-    ['sakal', 'Sakal ya da bıyık'], ['kupe', 'Küpeliler'], ['kel', 'Keller'], ['kisa', 'Kısa saç'], ['uzun', 'Uzun saç'],
-    ['kivircik', 'Kıvırcık'], ['topuz', 'Topuz'], ['siyah', 'Siyah saç'], ['kahve', 'Kahverengi'], ['sari', 'Sarı'], ['kizil', 'Kızıl'], ['beyaz', 'Beyaz'],
+    ['', 'Hepsi'], ['k', 'Kadınlar'], ['e', 'Erkekler'], ['gozluk', 'Gözlüklüler'], ['sapka', 'Şapkalılar'], ['kupe', 'Küpeliler'],
+    ['sakalbiyik', 'Sakal ya da bıyık'], ['atki', 'Atkılılar'], ['cizgili', 'Çizgili tişört'], ['kravat', 'Kravatlılar'],
+    ['uclu', 'Üçü birden'], ['kisa', 'Kısa saç'], ['uzun', 'Uzun saç'], ['kivircik', 'Kıvırcık'], ['topuz', 'Topuz'],
+    ['siyah', 'Siyah saç'], ['kahve', 'Kahverengi'], ['sari', 'Sarı'], ['kizil', 'Kızıl'], ['beyaz', 'Beyaz'],
+    ['t-kirmizi', 'Kırmızı tişört'], ['t-yesil', 'Yeşil tişört'], ['t-mavi', 'Mavi tişört'], ['t-hardal', 'Hardal tişört'],
   ]
   writeFileSync(
     sheet,
     `<!DOCTYPE html><html lang="tr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Ben Kimim avatarları</title>
-<meta name="claude:search" content="Ben Kimim oyunu için çizilmiş 64 karikatür portreden oluşan onay sayfası. Portreler telefon boyunda ve büyük gösterilir; düğmelerle gözlük, şapka, saç rengi gibi özelliklere göre süzülebilir. Kalın mürekkep çizgili, düz renkli, sıcak kâğıt tonlarında bir avatar seti.">
+<meta name="claude:search" content="Ben Kimim oyunu için çizilmiş 64 karikatür portreden oluşan onay sayfası. Portreler oyundaki tahta boyunda ve büyük gösterilir; düğmelerle gözlük, şapka, saç rengi, tişört rengi, atkı, kravat gibi özelliklere göre süzülebilir. Kalın mürekkep çizgili, düz renkli, sıcak kâğıt tonlarında bir avatar seti.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,800&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light;--ink:#2a2118;--soft:#6b5d4f;--paper:#f4ecdc;--card:#fffaf0;--wood:#f3cba3;--felt:#1f5c45}
@@ -105,9 +123,9 @@ figcaption{text-align:center;font-size:13px;line-height:1.3}figcaption small{dis
 @media (prefers-reduced-motion:reduce){figure{transition:none}}
 </style></head><body><main>
 <h1>Ben Kimim: 64 avatar</h1>
-<p>Üstte telefondaki tahta boyutu, altta büyük hâli. Bir özelliğe dokununca yalnızca onu taşıyanlar öne çıkar; etiketlerin doğru olduğunu böyle kontrol edebilirsin. Değişmesini istediklerinin adını yazman yeterli.</p>
+<p>Üstte oyundaki tahta boyu (48 piksel), altta büyük hâli. Her iki kişi en az dört özellikte ayrılıyor. Bir özelliğe dokununca yalnızca onu taşıyanlar öne çıkar; etiketlerin doğru olduğunu böyle kontrol edebilirsin. Değişmesini istediklerinin adını yazman yeterli.</p>
 <div class="bar" role="toolbar" aria-label="Özelliğe göre süz">${filters.map(([k, l]) => `<button type="button" data-k="${k}" aria-pressed="${k === ''}">${l}</button>`).join('')}<span class="count" id="count"></span></div>
-<h2>Telefon boyu</h2><div class="grid">${PEOPLE.map((p, i) => cell(p, i, 75)).join('')}</div>
+<h2>Tahta boyu</h2><div class="grid">${PEOPLE.map((p, i) => cell(p, i, 48)).join('')}</div>
 <h2>Büyük</h2><div class="grid">${PEOPLE.map((p, i) => cell(p, i, 150)).join('')}</div>
 </main>
 <script>{

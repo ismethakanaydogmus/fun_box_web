@@ -8,8 +8,11 @@ export const CARD = '#fffaf0'
 export const SKIN = ['#f7dcc4', '#eebf98', '#d49a6a', '#a8693f', '#6b3f24']
 /** Hair colours differ in lightness as well as hue, so they still read apart with colour blindness. */
 export const HAIR = { siyah: '#2b2622', kahve: '#6b3f22', sari: '#ecbf3a', kizil: '#e0622a', beyaz: '#d9d6cf' }
-export const CLOTH = { brick: '#b8432f', felt: '#1f5c45', mustard: '#d9a441', plum: '#6d3b5e', sea: '#2d5f7a', olive: '#5f6b2d' }
-const CLOTH_KEYS = Object.keys(CLOTH)
+/** Shirt colours, also apart in lightness: green darkest, then red, blue, mustard lightest. */
+export const CLOTH = { kirmizi: '#b8432f', yesil: '#1f5c45', mavi: '#4f8fc0', hardal: '#e0b04a' }
+/** Hats stay neutral and never take a hair colour, so the hair under them still reads. */
+const HAT_COLOR = { bere: '#5f6b2d', kasket: '#46505e', fotr: '#9a8f80' }
+const SCARF = '#6d3b5e'
 
 const line = (d, w = 3, color = INK) =>
   `<path d="${d}" fill="none" stroke="${color}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`
@@ -20,12 +23,37 @@ const circle = (cx, cy, r, fill, w = 3) => `<circle cx="${cx}" cy="${cy}" r="${r
 
 // ---------- body ----------
 
-function body(shirt, skin) {
+const SHIRT = 'M10 142 C10 115 29 101 60 101 C91 101 110 115 110 142 Z'
+
+function body(shirt, skin, striped) {
   return [
     shape('M50 82 L50 104 L70 104 L70 82 Z', skin),
-    shape('M10 142 C10 115 29 101 60 101 C91 101 110 115 110 142 Z', shirt),
+    shape(SHIRT, shirt),
+    striped ? stripes() : '',
     shape('M47 101 L60 117 L73 101 Z', skin, 2.6),
   ].join('')
+}
+
+/** Three light bands across the shirt, kept inside it. */
+function stripes() {
+  const band = (y) => `<rect x="0" y="${y}" width="120" height="5.2" fill="${CARD}" stroke="rgba(42,33,24,.4)" stroke-width="1.2"/>`
+  return `<clipPath id="bk-shirt"><path d="${SHIRT}"/></clipPath><g clip-path="url(#bk-shirt)">${band(108)}${band(117.5)}${band(127)}</g>` + shape(SHIRT, 'none')
+}
+
+/** A long cream tie down the middle of the chest. */
+function tie() {
+  return shape('M55.5 103 L64.5 103 L62.6 110.5 L57.4 110.5 Z', CARD, 2.4) + shape('M57.4 110.5 L62.6 110.5 L66 127 L60 133 L54 127 Z', CARD, 2.4)
+}
+
+/** A plum scarf wound round the neck, its fringed end falling on the left of the chest, clear of a tie. */
+function scarf() {
+  return (
+    shape('M37.5 103 L52 106 L50.5 127.5 L36 125 Z', SCARF, 2.6) +
+    line('M37.5 125.3 L36.8 130 M41.5 126 L41 130.7 M45.5 126.7 L45.2 131.4 M49.3 127.3 L49.1 132', 2.4) +
+    line('M37.2 110 L51.6 112.6 M36.8 117.5 L51.2 120', 2.2, 'rgba(255,250,240,.5)') +
+    shape('M38.5 93.5 C50 102 70 102 81.5 93.5 L83 106.5 C70 115 50 115 37 106.5 Z', SCARF) +
+    line('M47 103.5 L46 110.5 M60 105.2 L60 112.2 M73 103.5 L74 110.5', 1.6, 'rgba(255,250,240,.5)')
+  )
 }
 
 // ---------- head ----------
@@ -52,25 +80,11 @@ function face(a) {
     `<circle cx="44.5" cy="73" r="4.5" fill="#e07a5f" opacity=".32"/><circle cx="75.5" cy="73" r="4.5" fill="#e07a5f" opacity=".32"/>`,
   ]
   if (woman) parts.push(line('M46.8 61.2 L43.6 58.8', 2), line('M73.2 61.2 L76.4 58.8', 2))
-  if (a.age === 'yasli')
-    parts.push(
-      line('M46.5 67.5 Q50 69.8 53.5 67.5', 1.8),
-      line('M66.5 67.5 Q70 69.8 73.5 67.5', 1.8),
-      line('M41 61 L38 59.4 M41 64.5 L37.8 65', 1.8),
-      line('M79 61 L82 59.4 M79 64.5 L82.2 65', 1.8),
-      line('M47.5 75 Q45.5 79.5 48 83', 1.8),
-      line('M72.5 75 Q74.5 79.5 72 83', 1.8),
-    )
   return parts.join('')
 }
 
 function mouth(a) {
   return a.gender === 'k' ? line('M53 79.5 Q60 85.5 67 79.5', 3.2, '#b8432f') : line('M53 79.5 Q60 85 67 79.5', 2.8)
-}
-
-function forehead(a) {
-  // Shown where no fringe, cap or hat covers it.
-  return a.age === 'yasli' ? line('M51 41.5 Q60 39 69 41.5', 1.8) + line('M53 45.5 Q60 43.5 67 45.5', 1.8) : ''
 }
 
 // ---------- hair ----------
@@ -130,14 +144,16 @@ function hairFront(a, color) {
       )
     case 'kivircik':
       return [[46, 38], [56, 34], [66, 34], [75, 39]].map(([x, y]) => circle(x, y, 7, color, 2.4)).join('')
-    case 'kel':
-      return line('M48 39 Q54 35.5 59 36.5', 3, 'rgba(255,255,255,.65)')
     default:
       return ''
   }
 }
 
-/** Under a hat the hair still shows at the temples, so its colour can be asked about. */
+/** Under a hat the hair still shows as a fringe and at the temples, so its colour can be asked about. */
+function hatFringe(color) {
+  return shape('M37 47 L83 47 L81.5 54.5 L76.5 50.5 L71 55.5 L65.5 50.5 L60 55.5 L54.5 50.5 L49 55.5 L43.5 50.5 L38.5 54.5 Z', color, 2.4)
+}
+
 function templeHair(color) {
   return shape('M34.5 49 C33.5 59 35 68 37.5 74 L42.5 72 C40.5 65 40.5 57 41.5 49 Z', color, 2.4) + shape('M85.5 49 C86.5 59 85 68 82.5 74 L77.5 72 C79.5 65 79.5 57 78.5 49 Z', color, 2.4)
 }
@@ -189,26 +205,24 @@ function earrings() {
  */
 export function portrait(a, look) {
   const skin = SKIN[a.skin]
-  const hairColor = a.hairColor ? HAIR[a.hairColor] : null
-  const facial = HAIR[a.hairColor ?? (a.age === 'yasli' ? 'beyaz' : 'siyah')]
-  const shirt = CLOTH[a.shirt]
-  const hatColor = CLOTH[CLOTH_KEYS[(CLOTH_KEYS.indexOf(a.shirt) + 2) % CLOTH_KEYS.length]]
+  const hair = HAIR[a.hairColor]
   const parts = [
     `<rect width="120" height="140" fill="${PAPER}"/>`,
-    hairColor ? hairBack(a, hairColor) : '',
-    body(shirt, skin),
-    hairColor ? hairLocks(a, hairColor) : '',
+    hairBack(a, hair),
+    body(CLOTH[a.shirt], skin, a.stripes),
+    a.tie ? tie() : '',
+    a.scarf ? scarf() : '',
+    hairLocks(a, hair),
     head(look.face, skin),
-    a.hair === 'kel' ? forehead(a) : '',
+    a.hat ? hatFringe(hair) : '',
     face(a),
-    a.beard ? beard(facial) : '',
+    a.facialHair === 'sakal' ? beard(hair) : '',
     mouth(a),
-    a.mustache ? mustache(facial) : '',
-    hairColor && !a.hat ? hairFront(a, hairColor) : '',
-    a.hair === 'kel' ? hairFront(a, null) : '',
-    a.hat && hairColor ? templeHair(hairColor) : '',
+    a.facialHair === 'biyik' ? mustache(hair) : '',
+    a.hat ? '' : hairFront(a, hair),
+    a.hat ? templeHair(hair) : '',
     a.glasses ? glasses(look.glasses) : '',
-    a.hat ? hat(look.hat, hatColor) : '',
+    a.hat ? hat(look.hat, HAT_COLOR[look.hat]) : '',
     a.earrings ? earrings() : '',
   ]
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="6 4 108 126">${parts.join('')}</svg>\n`

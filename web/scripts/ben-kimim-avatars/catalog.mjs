@@ -1,89 +1,90 @@
-// The 64 Ben Kimim people. One row each: name, age, hair, hair colour, extras.
-// Extras: G glasses, H hat, B beard, M mustache, E earrings. Women and men alternate in the final order (b01 woman,
-// b02 man, ...); skin tone and shirt colour are dealt in turn so they spread evenly.
+// The 64 Ben Kimim people. One row each: name, hair, hair colour, shirt, facial hair, extras.
+// Extras: G glasses, H hat, E earrings, A atkı (scarf), C çizgili (striped shirt), K kravat (tie).
+// Found by search.mjs (seed 1): exact trait counts, every pair differs in at least four of the eleven asked
+// traits. Women and men alternate in the final order (b01 woman, b02 man, ...); skin tone is dealt in turn.
 
-/** @typedef {{ id: string, name: string, gender: 'k'|'e', age: 'genc'|'yasli', hair: string, hairColor: string|null,
- *   glasses: boolean, hat: boolean, beard: boolean, mustache: boolean, earrings: boolean, skin: number, shirt: string }} Person */
+/** @typedef {{ id: string, name: string, gender: 'k'|'e', hair: 'kisa'|'uzun'|'kivircik'|'topuz',
+ *   hairColor: 'siyah'|'kahve'|'sari'|'kizil'|'beyaz', glasses: boolean, hat: boolean, earrings: boolean,
+ *   facialHair: 'sakal'|'biyik'|null, shirt: 'kirmizi'|'yesil'|'mavi'|'hardal', scarf: boolean, stripes: boolean,
+ *   tie: boolean, skin: number }} Person */
 
 const WOMEN = `
-Zeynep   genc  uzun     kahve  GE
-Elif     genc  topuz    sari   E
-Ayşe     genc  kivircik siyah  GHE
-Fatma    yasli topuz    beyaz  GE
-Merve    genc  kisa     kizil  H
-Selin    genc  uzun     sari   HE
-Emine    yasli kisa     beyaz  G
-Defne    genc  kivircik kizil  E
-Ece      genc  uzun     siyah  G
-Hatice   yasli kivircik beyaz  HE
-Buse     genc  topuz    kahve  GE
-Gizem    genc  kisa     sari   E
-Nermin   yasli uzun     beyaz  E
-Derya    genc  kivircik kahve  H
-Leyla    yasli topuz    siyah  GE
-Pınar    genc  uzun     kizil  GH
-İrem     genc  kisa     siyah  GE
-Necla    yasli kisa     beyaz  H
-Melike   genc  topuz    kizil  -
-Esra     genc  kivircik sari   GE
-Sevgi    yasli uzun     kizil  GHE
-Nazlı    genc  kisa     kahve  E
-Hülya    yasli kivircik kahve  G
-Damla    genc  uzun     sari   GH
-Songül   yasli topuz    beyaz  E
-Ebru     genc  kisa     kizil  GHE
-Aslı     genc  kivircik siyah  E
-Filiz    yasli uzun     beyaz  HE
-Yasemin  genc  topuz    siyah  G
-Canan    genc  uzun     kahve  HE
-Sibel    genc  kisa     sari   GE
-Gül      genc  kivircik kizil  GH
+Zeynep   uzun      kizil  hardal   -      G
+Elif     topuz     kahve  yesil    -      ECK
+Ayşe     kivircik  kahve  kirmizi  -      GHEAC
+Fatma    kivircik  kizil  mavi     -      GEC
+Merve    kisa      kizil  kirmizi  -      EA
+Selin    kisa      kahve  kirmizi  -      GH
+Emine    kisa      sari   hardal   -      GHEC
+Defne    kisa      kizil  yesil    -      HAK
+Ece      topuz     sari   kirmizi  -      GC
+Hatice   kivircik  siyah  yesil    -      HE
+Buse     kivircik  kizil  hardal   -      HC
+Gizem    kisa      kizil  mavi     -      HECK
+Nermin   kisa      kizil  yesil    -      GEK
+Derya    kivircik  sari   mavi     -      EAK
+Leyla    kisa      siyah  hardal   -      GCK
+Pınar    kivircik  sari   mavi     -      GHA
+İrem     topuz     beyaz  hardal   -      ACK
+Necla    uzun      sari   mavi     -      HEAC
+Melike   uzun      kizil  hardal   -      GHACK
+Esra     kisa      siyah  yesil    -      GHAC
+Sevgi    topuz     kahve  yesil    -      GAK
+Nazlı    topuz     beyaz  hardal   -      E
+Hülya    uzun      siyah  kirmizi  -      EC
+Damla    uzun      beyaz  kirmizi  -      HA
+Songül   kivircik  siyah  mavi     -      HACK
+Ebru     uzun      beyaz  hardal   -      GEAC
+Aslı     kivircik  beyaz  mavi     -      GK
+Filiz    kivircik  sari   yesil    -      GHCK
+Yasemin  kivircik  kahve  hardal   -      A
+Canan    uzun      sari   kirmizi  -      HEK
+Sibel    topuz     siyah  kirmizi  -      K
+Gül      kisa      kahve  mavi     -      GHEAK
 `
 
 const MEN = `
-Mehmet   genc  kisa     siyah  BM
-Ahmet    genc  kisa     kahve  G
-Mustafa  yasli kel      -      GM
-Ali      genc  kivircik siyah  H
-Can      genc  kisa     sari   E
-Hasan    yasli kisa     beyaz  BMH
-Emre     genc  uzun     kahve  B
-Burak    genc  kisa     kizil  GH
-Osman    yasli kel      -      B
-Mert     genc  kivircik sari   M
-Kerem    genc  kel      -      GB
-Hüseyin  yasli kivircik beyaz  GM
-Arda     genc  uzun     sari   HE
-Tolga    genc  kisa     siyah  G
-İbrahim  yasli kisa     siyah  BH
-Serkan   genc  kivircik kahve  BM
-Onur     genc  kisa     kizil  M
-Rıza     yasli kel      -      M
-Barış    genc  uzun     kizil  GB
-Cem      genc  kisa     kahve  HM
-Nihat    yasli uzun     beyaz  B
-Kaan     genc  kivircik kizil  GE
-Oğuz     genc  kel      -      BM
-Kemal    yasli kisa     beyaz  G
-Selim    genc  kisa     sari   BH
-Orhan    yasli kivircik kahve  HM
-Tarık    genc  kisa     siyah  GBM
-Halil    yasli kisa     beyaz  BM
-Efe      genc  kivircik siyah  HE
-Volkan   genc  uzun     sari   G
-Sinan    genc  kisa     kizil  B
-Murat    genc  kivircik kahve  GH
+Mehmet   uzun      sari   kirmizi  sakal  GHEA
+Ahmet    topuz     siyah  yesil    -      AC
+Mustafa  topuz     kahve  yesil    -      GE
+Ali      kisa      kizil  mavi     -      GHC
+Can      topuz     siyah  mavi     biyik  G
+Hasan    kivircik  beyaz  mavi     -      HEK
+Emre     uzun      kahve  hardal   sakal  GACK
+Burak    uzun      kahve  kirmizi  biyik  HEC
+Osman    uzun      beyaz  kirmizi  -      GHK
+Mert     topuz     sari   kirmizi  sakal  EAC
+Kerem    kivircik  kahve  yesil    biyik  HACK
+Hüseyin  uzun      beyaz  mavi     -      GHEACK
+Arda     kisa      sari   kirmizi  sakal  GEK
+Tolga    kisa      kahve  mavi     biyik  E
+İbrahim  kivircik  beyaz  hardal   sakal  GHCK
+Serkan   topuz     kizil  yesil    biyik  GCK
+Onur     uzun      kizil  yesil    -      GHA
+Rıza     topuz     sari   mavi     -      CK
+Barış    kivircik  sari   kirmizi  -      HAC
+Cem      kisa      beyaz  hardal   sakal  HA
+Nihat    topuz     beyaz  kirmizi  -      GECK
+Kaan     kivircik  sari   hardal   biyik  AK
+Oğuz     kivircik  siyah  yesil    sakal  GHEK
+Kemal    topuz     kizil  mavi     -      GEAK
+Selim    kisa      kizil  yesil    -      HEAC
+Orhan    kisa      siyah  yesil    biyik  EACK
+Tarık    topuz     beyaz  kirmizi  -      GA
+Halil    uzun      siyah  hardal   -      HCK
+Efe      uzun      kahve  yesil    -      EAK
+Volkan   uzun      siyah  hardal   -      HEA
+Sinan    topuz     siyah  hardal   sakal  EK
+Murat    kisa      kahve  mavi     biyik  GHEAC
 `
-
-const SHIRTS = ['brick', 'felt', 'mustard', 'plum', 'sea', 'olive']
 
 function rows(table, gender) {
   return table
     .trim()
     .split('\n')
     .map((row) => {
-      const [name, age, hair, color, extras] = row.trim().split(/\s+/)
-      return { name, gender, age, hair, hairColor: color === '-' ? null : color, extras }
+      const [name, hair, hairColor, shirt, facial, extras] = row.trim().split(/\s+/)
+      return { name, gender, hair, hairColor, shirt, facialHair: facial === '-' ? null : facial, extras }
     })
 }
 
@@ -95,17 +96,38 @@ export const PEOPLE = women.flatMap((w, i) => [w, men[i]]).map((p, i) => ({
   id: `b${String(i + 1).padStart(2, '0')}`,
   name: p.name,
   gender: p.gender,
-  age: p.age,
   hair: p.hair,
   hairColor: p.hairColor,
   glasses: p.extras.includes('G'),
   hat: p.extras.includes('H'),
-  beard: p.extras.includes('B'),
-  mustache: p.extras.includes('M'),
   earrings: p.extras.includes('E'),
+  facialHair: p.facialHair,
+  shirt: p.shirt,
+  scarf: p.extras.includes('A'),
+  stripes: p.extras.includes('C'),
+  tie: p.extras.includes('K'),
   skin: i % 5,
-  shirt: SHIRTS[(i * 5 + Math.floor(i / 6)) % 6],
 }))
+
+/** The eleven traits a player can ask about. */
+const ASKED = [
+  (p) => p.gender,
+  (p) => p.hairColor,
+  (p) => p.hair,
+  (p) => p.glasses,
+  (p) => p.hat,
+  (p) => p.earrings,
+  (p) => p.facialHair !== null,
+  (p) => p.shirt,
+  (p) => p.scarf,
+  (p) => p.stripes,
+  (p) => p.tie,
+]
+
+/** How many of the eleven asked traits differ between two people. */
+export function distance(a, b) {
+  return ASKED.filter((f) => f(a) !== f(b)).length
+}
 
 const HATS = ['bere', 'kasket', 'fotr']
 
