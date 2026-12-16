@@ -49,3 +49,20 @@ it('picking: a tap picks the person, lowered ones too, and flips nothing', async
   await userEvent.click(screen.getByRole('button', { name: 'Mehmet' }))
   expect(onPick).toHaveBeenCalledWith('b02')
 })
+
+it('stands everyone on shelves', () => {
+  render(renderWith(<Board board={playingView().board} down={new Set()} onToggle={vi.fn()} />, { rt: fakeRealtime() }))
+  const shelves = screen.getAllByRole('list', { name: /^Raf \d$/ })
+  expect(shelves.length).toBeGreaterThan(1)
+  expect(shelves.reduce((n, s) => n + s.querySelectorAll('button').length, 0)).toBe(24)
+})
+
+it('a lowered card shows its back and keeps its whole place to be tapped', () => {
+  render(renderWith(<Board board={playingView().board} down={new Set(['b01'])} onToggle={vi.fn()} />, { rt: fakeRealtime() }))
+  const zeynep = screen.getByRole('button', { name: 'Zeynep' })
+  expect(zeynep.querySelector('img')).toBeNull()
+  expect(zeynep.querySelector('[data-back]')).not.toBeNull()
+  const mehmet = screen.getByRole('button', { name: 'Mehmet' })
+  expect(zeynep.style.width).toBe(mehmet.style.width)
+  expect(zeynep.style.height).toBe(mehmet.style.height)
+})

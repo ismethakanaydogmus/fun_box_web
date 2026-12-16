@@ -34,7 +34,7 @@ export function TurnBar({ view, meId }: { view: BkView; meId?: string }) {
   return (
     <div
       ref={bar}
-      className={`sticky top-0 z-10 flex items-center gap-3 rounded-2xl border-2 border-ink px-3 py-2 shadow-[0_3px_0_var(--color-ink)] ${
+      className={`sticky top-0 z-10 flex items-center gap-3 shrink-0 rounded-2xl border-2 border-ink px-3 py-1.5 shadow-[0_3px_0_var(--color-ink)] ${
         mine ? 'bg-felt text-card' : 'bg-card'
       }`}
     >

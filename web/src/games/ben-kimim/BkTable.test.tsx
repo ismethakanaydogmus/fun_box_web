@@ -89,3 +89,10 @@ it('back in the room mid-hand: told to wait for the next hand', async () => {
   await show(playingView({ seats: bkSeats({ [me.id]: { avatar: 'b03', status: 'left' } }) }))
   expect(screen.getByText('Bu elden çıktın. Sonraki elde yine oynarsın.')).toBeInTheDocument()
 })
+
+it('takes exactly the rest of the screen, so the stand fits without scrolling', async () => {
+  await show()
+  const table = screen.getByRole('list', { name: 'Kafalar' }).closest('[data-table]') as HTMLElement
+  // A small margin keeps the bottom bar off the screen's edge.
+  expect(table.style.height).toBe(`${window.innerHeight - 12}px`)
+})

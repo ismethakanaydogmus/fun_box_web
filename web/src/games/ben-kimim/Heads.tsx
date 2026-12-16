@@ -12,7 +12,7 @@ const MARK: Record<BkStatus, { label: string; sign: string; tone: string } | nul
 /** Who is on everyone's head, by player; mine is a question mark. The player on turn is ringed. */
 export function Heads({ seats, turnUser, meId }: { seats: BkSeat[]; turnUser: string | null; meId?: string }) {
   return (
-    <ul aria-label="Kafalar" className="flex min-w-0 flex-1 gap-3 overflow-x-auto py-2 pl-1">
+    <ul aria-label="Kafalar" className="flex min-w-0 flex-1 gap-2 overflow-x-auto py-1 pl-1">
       {seats.map((s) => {
         const mine = s.user.id === meId
         const mark = MARK[s.status]
@@ -25,8 +25,8 @@ export function Heads({ seats, turnUser, meId }: { seats: BkSeat[]; turnUser: st
               s.connected ? '' : 'opacity-50'
             }`}
           >
-            <Portrait id={s.avatar} hidden={s.avatar === null} size={56} label={name} />
-            {s.avatar && !mine && <span className="block w-14 truncate text-center text-[0.7rem] leading-tight text-ink-soft">{avatarName(s.avatar)}</span>}
+            <Portrait id={s.avatar} hidden={s.avatar === null} size={44} label={name} />
+            {s.avatar && !mine && <span className="block w-11 truncate text-center text-[0.7rem] leading-tight text-ink-soft">{avatarName(s.avatar)}</span>}
             {mark && (
               <span
                 aria-hidden

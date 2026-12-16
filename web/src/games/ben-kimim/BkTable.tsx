@@ -10,11 +10,12 @@ import { locative } from './turkish'
 import { TurnBar } from './TurnBar'
 import type { BkView } from './types'
 import { useFlips } from './useFlips'
+import { useScreenFit } from './useScreenFit'
 import { useTurnTitle } from './useTurnTitle'
 
 /**
- * A hand in play: the turn strip on top, everyone's heads (with the chat button at the row's end),
- * my board and what I can do now at the bottom.
+ * A hand in play, one screen tall: the turn strip on top, everyone's heads (with the chat button at the row's end),
+ * my stand taking the space left, and what I can do now at the bottom.
  */
 export function BkTable({ view, chat }: { view: BkView; chat?: ReactNode }) {
   const { user } = useAuth()
@@ -24,6 +25,8 @@ export function BkTable({ view, chat }: { view: BkView; chat?: ReactNode }) {
   const myTurn = view.stage === 'playing' && !!mySeat && view.turnUser === meId
   const canAct = myTurn && !view.guess
   const { down, toggle } = useFlips(view)
+  const root = useRef<HTMLDivElement>(null)
+  const height = useScreenFit(root)
   useTurnTitle(myTurn)
 
   const key = `${view.hand}-${view.turn}`
@@ -59,7 +62,7 @@ export function BkTable({ view, chat }: { view: BkView; chat?: ReactNode }) {
   else if (!myTurn && turnName) status = `Sıra ${locative(turnName)}. Sorusunu cevaplayın.`
 
   return (
-    <div className="flex flex-col gap-2 pb-24">
+    <div ref={root} data-table className="flex flex-col gap-2" style={{ height }}>
       <TurnBar view={view} meId={meId} />
       <div className="flex items-center gap-2">
         <Heads seats={view.seats} turnUser={view.turnUser} meId={meId} />
@@ -77,8 +80,9 @@ export function BkTable({ view, chat }: { view: BkView; chat?: ReactNode }) {
           }}
         />
       )}
+      {!mySeat && <div className="flex-1" />}
       {(status || canAct) && (
-        <div className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-10">
+        <div className="shrink-0 pb-[env(safe-area-inset-bottom)]">
           {canAct ? (
             <ActionBar
               picking={picking}
@@ -90,7 +94,7 @@ export function BkTable({ view, chat }: { view: BkView; chat?: ReactNode }) {
               onCancel={() => setPick(null)}
             />
           ) : (
-            <p className="rounded-2xl border-2 border-ink bg-card px-4 py-3 text-center font-semibold">{status}</p>
+            <p className="rounded-2xl border-2 border-ink bg-card px-4 py-2.5 text-center leading-snug font-semibold">{status}</p>
           )}
         </div>
       )}
