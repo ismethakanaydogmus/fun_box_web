@@ -39,6 +39,7 @@ Tahtadaki kartlar 44–57 piksel genişliğinde. Bu yüzden yalnız o boyutta bi
 | Tişört rengi | kırmızı, yeşil, mavi, hardal | 16'şar *(kullanıcı)* |
 | Atkı | var / yok | 32 / 32 *(kullanıcı)* |
 | Çizgili tişört | çizgili / düz | 32 / 32 *(kullanıcı)* |
+| Kravat | var / yok | 32 / 32, iki cinsiyette de *(kullanıcı)* |
 
 **Kaldırılanlar** *(kullanıcı)*:
 - **Yaşlı/genç** kaldırıldı. Beyaz saç bir saç rengi olarak kalır.
@@ -52,22 +53,24 @@ Tahtadaki kartlar 44–57 piksel genişliğinde. Bu yüzden yalnız o boyutta bi
 - Şapka saçı örtmez: perçem ve yanlar görünür, saç rengi okunur. Topuz ile şapka aynı kişide olmaz, çünkü topuz şapkanın altında kaybolur.
 - Atkı her zaman aynı renk (mürdüm) ve saçaklıdır, tişört rengiyle karışmaz. Boyunda dolanır, ucu göğse sarkar.
 - Çizgiler tişörtün üstünde açık renkli yatay şeritlerdir. Atkının altında kalan kısımda da görünür.
+- Kravat uzun bir kravattır (papyon değil, çünkü atkı yakayı örter). Göğsün ortasından iner, atkının sarkan ucu yanında kalır. Rengi her zaman krem ve kenarı mürekkep çizgilidir; dört tişört renginde de seçilir.
 - Tişört renkleri birbirinden açıklık bakımından da ayrılır: hardal açık, mavi orta, kırmızı orta-koyu, yeşil koyu. Böylece renk körlüğünde de ayırt edilebilirler.
 - Kadın ve erkek yüzleri, kirpik ve dudak çizgisiyle bugünkü gibi ayrılır.
 
 ## Kurallar
 
 **Havuz** *(benim kararım)*:
-- Her iki kişi, yukarıdaki 10 sorulabilir özellikten **en az 3'ünde** farklıdır.
+- Her iki kişi, yukarıdaki 11 sorulabilir özellikten **en az 4'ünde** farklıdır *(kullanıcı)*.
 - Her özelliğin dağılımı tablodaki gibi tamdır.
 - Havuz, sabit bir tohumla çalışan bir arama programıyla kurulur: aynı girdiden hep aynı 64 kişi çıkar.
-- Testler yukarıdaki dağılımı ve en az 3 farkı doğrular.
+- Testler yukarıdaki dağılımı ve en az 4 farkı doğrular.
+- **Neden kravat da var:** Kravatsız 10 özellikle en az 4 fark kurulamıyor. Aynı cinsiyetteki 32 kişinin kendi aralarında yalnız 8 özellikte (kadınlarda sakal yok) en az 4 fark tutturması gerekiyor. Bunun için en çok seçenekli üç özelliği örtünce kalan 5 evet/hayır özelliğinin 32 birleşiminin her birinin tam bir kez kullanılması gerekiyor; dağılım kurallarıyla bu tutmuyor. Arama denemeleri de bunu doğruladı. Kravatla kurulabiliyor: iki ayrı denemede hemen bulundu.
 
 **Tahta çekimi** *(benim kararım)*:
-- Cinsiyet, gözlük, şapka, küpe, atkı ve çizgili tişört, tahtanın %40–60'ında bulunur.
+- Cinsiyet, gözlük, şapka, küpe, atkı, çizgili tişört ve kravat, tahtanın %40–60'ında bulunur.
 - Sakal ya da bıyık, tahtadaki erkeklerin %40–60'ında bulunur.
 - Her saç rengi en az 3, her saç şekli en az 3, her tişört rengi en az 4 kişide bulunur.
-- Tahtadaki iki kişi en az 3 özellikte farklıdır. Bu, havuz kuralından kendiliğinden gelir.
+- Tahtadaki iki kişi en az 4 özellikte farklıdır. Bu, havuz kuralından kendiliğinden gelir.
 - Tutmazsa tahta yeniden çekilir. Belli sayıda denemede tutmazsa en az kuralı bozan tahta kullanılır; oyun asla takılmaz.
 
 **Adlar:** Bugünkü 32 kadın ve 32 erkek adı kalır. Avatar kimlikleri b01–b64 olarak kalır, yalnız arkalarındaki kişiler değişir.
