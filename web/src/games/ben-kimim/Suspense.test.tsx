@@ -58,3 +58,8 @@ it('the words sit on the card with the face', () => {
   const card = screen.getByText('Mustafa', { selector: 'span' }).closest('[data-card]')
   expect(card).toContainElement(screen.getByText('ayse tahmin ediyor: Mustafa…'))
 })
+
+it('keeps shaking until the result comes', () => {
+  render(<Suspense view={suspenseView()} meId={me.id} />)
+  expect((animate.mock.calls[0][1] as KeyframeAnimationOptions).iterations).toBe(Infinity)
+})

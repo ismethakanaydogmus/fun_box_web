@@ -1,7 +1,8 @@
-import { HubConnectionBuilder, HubConnectionState, LogLevel, type HubConnection } from '@microsoft/signalr'
+import { HubConnectionBuilder, HubConnectionState, type HubConnection } from '@microsoft/signalr'
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { API_URL } from './api'
 import { useAuth } from './auth'
+import { quietLogger } from './signalrLogger'
 import type { FriendStatus, InviteDto, RoomView } from './types'
 
 export type RealtimeStatus = 'connecting' | 'connected' | 'reconnecting' | 'replaced' | 'offline'
@@ -48,12 +49,18 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (!token) return
+    let replaced = false
+    // Leaving the page or a new token stops a connection that may still be starting; that is no error.
+    let stopping = false
     const c = new HubConnectionBuilder()
       .withUrl(`${API_URL}/hubs/game`, { accessTokenFactory: () => token })
       .withAutomaticReconnect({ nextRetryDelayInMilliseconds: (ctx) => retryDelay(ctx.previousRetryCount) })
-      .configureLogging(LogLevel.Warning)
+      .configureLogging(quietLogger(() => stopping))
       .build()
-    let replaced = false
+    const leaving = () => {
+      stopping = true
+    }
+    window.addEventListener('pagehide', leaving)
     conn.current = c
 
     c.on('RoomState', (view: RoomView) => {
@@ -98,7 +105,9 @@ export function RealtimeProvider({ children }: { children: ReactNode }) {
     return () => {
       document.removeEventListener('visibilitychange', revive)
       window.removeEventListener('online', revive)
+      window.removeEventListener('pagehide', leaving)
       replaced = true
+      stopping = true
       c.stop()
       conn.current = null
       setRoom(null)

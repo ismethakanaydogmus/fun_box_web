@@ -55,6 +55,7 @@ export function BkTable({ view, chat }: { view: BkView; chat?: ReactNode }) {
   if (!mySeat) status = 'İzliyorsun'
   else if (mySeat.status === 'found') status = `Buldun! +${mySeat.handPoints}`
   else if (mySeat.status === 'out') status = 'Elendin. Diğerlerinin sorularını cevaplamaya devam et.'
+  else if (mySeat.status === 'left') status = 'Bu elden çıktın. Sonraki elde yine oynarsın.'
   else if (!myTurn && turnName) status = `Sıra ${locative(turnName)}. Sorusunu cevaplayın.`
 
   return (

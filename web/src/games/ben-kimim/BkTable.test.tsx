@@ -84,3 +84,8 @@ it('the chat button sits in the heads row, not over the board', async () => {
   const row = (await screen.findByRole('list', { name: 'Kafalar' })).parentElement!
   expect(within(row).getByRole('button', { name: 'Sohbet' })).toBeInTheDocument()
 })
+
+it('back in the room mid-hand: told to wait for the next hand', async () => {
+  await show(playingView({ seats: bkSeats({ [me.id]: { avatar: 'b03', status: 'left' } }) }))
+  expect(screen.getByText('Bu elden çıktın. Sonraki elde yine oynarsın.')).toBeInTheDocument()
+})

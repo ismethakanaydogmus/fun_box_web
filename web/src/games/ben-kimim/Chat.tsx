@@ -1,28 +1,35 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import type { UserDto } from '../../lib/types'
 import { Button } from '../../ui/Button'
 import { Sheet } from '../../ui/Sheet'
 import { useGameAction } from '../useGameAction'
 import { MAX_CHAT, type BkChat } from './types'
 
-const SEEN = 'bk-chat-seen'
 
 /** The chat button with its unread count; it opens the messages and a box to write in. Nothing when the chat is off. */
-export function Chat({ chat, players, meId }: { chat: BkChat[] | null; players: UserDto[]; meId?: string }) {
+export function Chat({ chat, players, meId, room }: { chat: BkChat[] | null; players: UserDto[]; meId?: string; room: string }) {
   const act = useGameAction()
+  const key = `bk-chat-seen:${room}`
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
-  const [seen, setSeen] = useState(() => Number(sessionStorage.getItem(SEEN) ?? 0))
-  if (!chat) return null
+  const [seen, setSeen] = useState(() => Number(sessionStorage.getItem(key) ?? 0))
+  const lastId = chat?.at(-1)?.id ?? 0
 
-  const lastId = chat.at(-1)?.id ?? 0
-  // A new game counts its messages from 1 again.
+  // A new game in the room counts its messages from 1 again: forget the old game's mark.
+  useEffect(() => {
+    if (seen <= lastId) return
+    sessionStorage.setItem(key, '0')
+    // eslint-disable-next-line react/set-state-in-effect -- the mark belongs to a game that is over
+    setSeen(0)
+  }, [seen, lastId, key])
+
+  if (!chat) return null
   const from = seen > lastId ? 0 : seen
   const unread = open ? 0 : chat.filter((m) => m.id > from && m.user !== meId).length
   const name = (id: string) => players.find((p) => p.id === id)?.username ?? '?'
 
   function mark() {
-    sessionStorage.setItem(SEEN, String(lastId))
+    sessionStorage.setItem(key, String(lastId))
     setSeen(lastId)
   }
   function send(e: FormEvent) {

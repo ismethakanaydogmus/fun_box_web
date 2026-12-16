@@ -17,7 +17,7 @@ export function BenKimim({ room }: { room: RoomView }) {
   useWakeLock(true)
   const view = room.game as BkView | null
   if (!view) return null
-  const chat = <Chat chat={view.chat} players={room.players.map((p) => p.user)} meId={user?.id} />
+  const chat = <Chat chat={view.chat} players={room.players.map((p) => p.user)} meId={user?.id} room={room.code} />
   return (
     <>
       {screenFor(view, chat)}

@@ -30,7 +30,8 @@ export function Suspense({ view, meId }: { view: BkView; meId?: string }) {
     const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
     card.current?.animate?.(
       still ? [{ transform: 'scale(1)' }, { transform: 'scale(1.06)' }, { transform: 'scale(1)' }] : shake(),
-      still ? { duration: 1000, iterations: 3, easing: 'ease-in-out' } : { duration: SUSPENSE_MS, easing: 'linear' },
+      // Until the result comes: the server's clock may reveal it a moment after the three seconds.
+      still ? { duration: 1000, iterations: Infinity, easing: 'ease-in-out' } : { duration: SUSPENSE_MS, iterations: Infinity, easing: 'linear' },
     )
   }, [key, mine])
 
