@@ -3,17 +3,17 @@ namespace FunBox.Api.Games.BenKimim;
 /// <summary>The hand-written half of the catalog: board sizes and the balanced draw. <see cref="All"/> is generated.</summary>
 public static partial class BenKimimAvatars
 {
-    public const int Attempts = 200;
-    private static readonly string[] HairColors = ["siyah", "kahve", "sari", "kizil", "beyaz"];
+    public const int Attempts = 400;
 
     private static readonly Func<BkAvatar, bool>[] YesNo =
     [
         a => a.Gender == "k",
-        a => a.Age == "yasli",
         a => a.Glasses,
         a => a.Hat,
-        a => a.FacialHair,
         a => a.Earrings,
+        a => a.Scarf,
+        a => a.Stripes,
+        a => a.Tie,
     ];
 
     // Built on first use: field initialisers across the two halves of this partial class run in file order, so
@@ -27,37 +27,46 @@ public static partial class BenKimimAvatars
     public static BkAvatar? Find(string id) => ById.GetValueOrDefault(id);
 
     /// <summary>
-    /// How many balance rules a board breaks: every yes/no trait must be on 30–70% of it, every hair colour on at least
-    /// two. A board that breaks none makes every question worth asking.
+    /// How many balance rules a board breaks: every yes/no trait on 40–60% of it, facial hair on 40–60% of its men, at
+    /// least three hair colours, three hair styles and all four shirt colours. A board that breaks none makes every
+    /// question worth asking.
     /// </summary>
     public static int Violations(IReadOnlyList<BkAvatar> board)
     {
+        static bool OffHalf(int c, int n) => c * 10 < n * 4 || c * 10 > n * 6;
         var n = board.Count;
-        var broken = YesNo.Count(f =>
-        {
-            var c = board.Count(f);
-            return c * 10 < n * 3 || c * 10 > n * 7;
-        });
-        return broken + HairColors.Count(h => board.Count(a => a.HairColor == h) < 2);
+        var broken = YesNo.Count(f => OffHalf(board.Count(f), n));
+        var men = board.Count(a => a.Gender == "e");
+        if (OffHalf(board.Count(a => a.HasFacialHair), men)) broken++;
+        if (board.Select(a => a.HairColor).Distinct().Count() < 3) broken++;
+        if (board.Select(a => a.Hair).Distinct().Count() < 3) broken++;
+        if (board.Select(a => a.Shirt).Distinct().Count() < 4) broken++;
+        return broken;
     }
 
     /// <summary>
     /// A board of <see cref="BoardSize"/> people in shuffled order, and one different head from it per player.
-    /// Tries up to <see cref="Attempts"/> boards and keeps the first balanced one, else the least unbalanced: never stuck.
+    /// Starts from a random board, then for up to <see cref="Attempts"/> steps swaps one person on it for one off it,
+    /// keeping any swap that breaks no more rules; stops once none is broken. Never stuck: it always returns a board.
     /// </summary>
     /// <param name="random">Gives 0..n−1.</param>
     public static (List<string> Board, List<string> Heads) Draw(int players, Func<int, int> random)
     {
         var size = BoardSize(players);
-        List<BkAvatar>? best = null;
-        var bestScore = int.MaxValue;
-        for (var i = 0; i < Attempts && bestScore > 0; i++)
+        var pool = Shuffle([.. All], random);
+        var board = pool.Take(size).ToList();
+        var rest = pool.Skip(size).ToList();
+        var score = Violations(board);
+        for (var i = 0; i < Attempts && score > 0; i++)
         {
-            var board = Shuffle([.. All], random).Take(size).ToList();
-            var score = Violations(board);
-            if (score < bestScore) (best, bestScore) = (board, score);
+            var on = random(board.Count);
+            var off = random(rest.Count);
+            (board[on], rest[off]) = (rest[off], board[on]);
+            var next = Violations(board);
+            if (next <= score) score = next;
+            else (board[on], rest[off]) = (rest[off], board[on]);
         }
-        var ids = best!.Select(a => a.Id).ToList();
+        var ids = Shuffle(board, random).Select(a => a.Id).ToList();
         var heads = Shuffle([.. ids], random).Take(players).ToList();
         return (ids, heads);
     }

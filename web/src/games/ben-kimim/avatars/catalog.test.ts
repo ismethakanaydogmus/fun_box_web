@@ -86,9 +86,15 @@ describe('Ben Kimim avatar catalog', () => {
     expect(files.sort()).toEqual(all.map((a) => `./${a.id}.svg`))
   })
 
-  it('server catalog matches', () => {
+  it('server catalog matches field by field', () => {
     const cs = readFileSync('../api/FunBox.Api/Games/BenKimim/BenKimimCatalog.g.cs', 'utf8')
-    const rows = [...cs.matchAll(/new\("(b\d\d)", "([^"]+)"/g)].map((m) => [m[1], m[2]])
-    expect(rows).toEqual(all.map((a) => [a.id, a.name]))
+    const rows = [...cs.matchAll(/^ +new\((.+)\),$/gm)].map((m) => m[1])
+    const cs1 = (v: unknown) => (v === null ? 'null' : typeof v === 'string' ? `"${v}"` : String(v))
+    const want = all.map((a) =>
+      [a.id, a.name, a.gender, a.hair, a.hairColor, a.glasses, a.hat, a.earrings, a.facialHair, a.shirt, a.scarf, a.stripes, a.tie, a.skin]
+        .map(cs1)
+        .join(', '),
+    )
+    expect(rows).toEqual(want)
   })
 })
