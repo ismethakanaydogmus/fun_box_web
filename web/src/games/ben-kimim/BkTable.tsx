@@ -1,7 +1,11 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useAuth } from '../../lib/auth'
+import { useGameAction } from '../useGameAction'
+import { ActionBar } from './ActionBar'
 import { Board } from './Board'
+import { GuessConfirm } from './GuessConfirm'
 import { Heads } from './Heads'
+import { prime } from './sound'
 import { locative } from './turkish'
 import { TurnBar } from './TurnBar'
 import type { BkView } from './types'
@@ -11,11 +15,29 @@ import { useTurnTitle } from './useTurnTitle'
 /** A hand in play: the turn strip on top, everyone's heads, my board and what I can do now at the bottom. */
 export function BkTable({ view }: { view: BkView }) {
   const { user } = useAuth()
+  const act = useGameAction()
   const meId = user?.id
   const mySeat = view.seats.find((s) => s.user.id === meId)
   const myTurn = view.stage === 'playing' && !!mySeat && view.turnUser === meId
+  const canAct = myTurn && !view.guess
   const { down, toggle } = useFlips(view)
   useTurnTitle(myTurn)
+
+  const key = `${view.hand}-${view.turn}`
+  // Picking and the chosen person belong to one turn; a new turn drops them.
+  const [pick, setPick] = useState<{ key: string; chosen: string | null } | null>(null)
+  const picking = canAct && pick?.key === key
+  const chosen = picking ? pick.chosen : null
+
+  // One answer per turn: a quick second tap before the server replies would only earn an error toast.
+  const sent = useRef<string | null>(null)
+  function send(action: string, payload: object) {
+    if (sent.current === key) return
+    sent.current = key
+    void act(action, { hand: view.hand, turn: view.turn, ...payload }).then((ok) => {
+      if (!ok && sent.current === key) sent.current = null
+    })
+  }
 
   const buzzed = useRef<number | null>(null)
   useEffect(() => {
@@ -36,11 +58,44 @@ export function BkTable({ view }: { view: BkView }) {
     <div className="flex flex-col gap-2 pb-24">
       <TurnBar view={view} meId={meId} />
       <Heads seats={view.seats} turnUser={view.turnUser} meId={meId} />
-      {mySeat && <Board board={view.board} down={down} onToggle={toggle} />}
-      {status && (
-        <div className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-10 rounded-2xl border-2 border-ink bg-card px-4 py-3 text-center font-semibold">
-          {status}
+      {mySeat && (
+        <Board
+          board={view.board}
+          down={down}
+          onToggle={toggle}
+          picking={picking}
+          onPick={(id) => {
+            prime()
+            setPick({ key, chosen: id })
+          }}
+        />
+      )}
+      {(status || canAct) && (
+        <div className="sticky bottom-[max(1rem,env(safe-area-inset-bottom))] z-10">
+          {canAct ? (
+            <ActionBar
+              picking={picking}
+              onSkip={() => send('skip', {})}
+              onGuess={() => {
+                prime()
+                setPick({ key, chosen: null })
+              }}
+              onCancel={() => setPick(null)}
+            />
+          ) : (
+            <p className="rounded-2xl border-2 border-ink bg-card px-4 py-3 text-center font-semibold">{status}</p>
+          )}
         </div>
+      )}
+      {chosen && (
+        <GuessConfirm
+          avatar={chosen}
+          onCancel={() => setPick({ key, chosen: null })}
+          onConfirm={() => {
+            prime()
+            send('guess', { avatar: chosen })
+          }}
+        />
       )}
     </div>
   )
