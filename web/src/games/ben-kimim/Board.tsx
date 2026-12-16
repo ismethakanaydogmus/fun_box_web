@@ -1,6 +1,6 @@
 import { useRef } from 'react'
 import { avatarName, avatarSrc } from './avatars'
-import { CARD_GAP, faceHeight, LABEL, LEDGE, SHELF_GAP, standLayout, tiers } from './stand'
+import { CARD_GAP, faceHeight, LABEL, standLayout, tiers } from './stand'
 import { useBoxSize } from './useBoxSize'
 
 /**
@@ -24,7 +24,7 @@ export function Board({
 }) {
   const box = useRef<HTMLDivElement>(null)
   const { width, height } = useBoxSize(box)
-  const { cols, card } = standLayout(board.length, width, height)
+  const { cols, card, ledge, gap } = standLayout(board.length, width, height)
   const face = faceHeight(card)
   const left = board.filter((id) => !down.has(id)).length
 
@@ -33,7 +33,7 @@ export function Board({
       <p className="text-right text-xs font-semibold text-ink-soft">{`Kalan ${left}`}</p>
       <div ref={box} className="flex min-h-0 flex-1 flex-col justify-center overflow-y-auto">
         {tiers(board, cols).map((shelf, i) => (
-          <div key={i} style={{ marginBottom: SHELF_GAP }}>
+          <div key={i} style={{ marginBottom: gap }}>
             <ul aria-label={`Raf ${i + 1}`} className="flex justify-center" style={{ gap: CARD_GAP }}>
               {shelf.map((id) => {
                 const isDown = down.has(id)
@@ -79,7 +79,7 @@ export function Board({
             {/* The shelf's lip the cards stand on. */}
             <div
               aria-hidden
-              style={{ height: LEDGE }}
+              style={{ height: ledge }}
               className="mx-auto rounded-sm border-2 border-ink bg-[#8a5530] shadow-[0_3px_0_rgb(42_33_24/0.35)]"
             />
           </div>
