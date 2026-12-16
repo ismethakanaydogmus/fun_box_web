@@ -234,14 +234,18 @@ public sealed class BenKimimSession(
         return null;
     }
 
-    /// <summary>The suspense is over: score the guess, then the turn moves on.</summary>
+    /// <summary>
+    /// The suspense is over: score the guess, then the turn moves on. A guesser who left the room meanwhile gets the
+    /// reveal but nothing for it: they are "left", like anyone who leaves.
+    /// </summary>
     private void Resolve()
     {
         var (user, avatar, _) = _guess!.Value;
         _guess = null;
         var correct = _heads[user] == avatar;
         var points = 0;
-        if (correct)
+        if (players().All(p => p.User.Id != user)) _status[user] = "left";
+        else if (correct)
         {
             points = Math.Max(4, 10 - _questions[user]) + (_someoneFound ? 0 : 2);
             _someoneFound = true;

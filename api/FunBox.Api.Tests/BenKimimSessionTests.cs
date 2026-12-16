@@ -279,7 +279,7 @@ public class BenKimimSessionTests
     }
 
     [Fact]
-    public async Task GuesserLeavesDuringSuspense_StillResolves()
+    public async Task GuesserLeavesDuringSuspense_LeftWithZero()
     {
         var t = new BenKimimTable();
         Assert.Null(await t.Begin());
@@ -289,8 +289,10 @@ public class BenKimimSessionTests
         t.Session.Tick();
         t.Reveal();
         var p1 = t.V.Seats.Single(s => s.User.Username == "p1");
-        Assert.Equal("found", p1.Status);
-        Assert.Equal(11, p1.HandPoints);
+        Assert.Equal("left", p1.Status);
+        Assert.Equal(0, p1.HandPoints);
+        Assert.Equal(0, p1.Total);
+        Assert.Equal(0, t.V.LastResult!.Points);
         Assert.Equal(t[1].Id, t.V.TurnUser); // p2, now at index 1 after p1 left the room list
     }
 
